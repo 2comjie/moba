@@ -14,6 +14,8 @@ import (
 )
 
 func Init() nconf.Config {
+	env.MustValidate()
+
 	center, err := NewConfigCenter()
 	if err != nil {
 		logx.Fatalf("初始化配置中心失败 error=%v", err)
@@ -33,10 +35,12 @@ func NewConfigCenter() (nconf.Config, error) {
 		}
 		source = file.NewSource(filepath.Join(rootDir, "conf", env.Env))
 	}
+
 	sources := []nconf.Source{source}
 	if env.ConfigFile != "" {
 		sources = append(sources, file.NewSource(env.ConfigFile))
 	}
+
 	center := nconf.New(nconf.WithSource(sources...))
 	if err := center.Load(); err != nil {
 		return nil, err

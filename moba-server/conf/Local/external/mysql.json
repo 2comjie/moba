@@ -1,6 +1,6 @@
 {
   "account": {
-    "dsn": "root:123@tcp(127.0.0.1:3306)/mmo-main?charset=utf8mb4",
+    "dsn": "root:123@tcp(127.0.0.1:3306)/moba-main?charset=utf8mb4",
     "open_conn": 16,
     "idle_conn": 4
   }

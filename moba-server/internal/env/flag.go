@@ -15,6 +15,7 @@ var RpcHost string
 var RpcListenAddr string
 var ApiListenAddr string
 var GateListenAddr string
+var GameListenAddr string
 
 const (
 	Local = "Local"
@@ -22,7 +23,7 @@ const (
 )
 
 func init() {
-	Env = flag.String("Env", "Local")
+	Env = flag.String("Env", Local)
 	ServerName = flag.String("ServerName", "")
 	ServerIndex = flag.Int("ServerIndex", -1)
 	ConfigFile = flag.String("ConfigFile", "")
@@ -30,13 +31,16 @@ func init() {
 	RpcListenAddr = flag.String("RpcListenAddr", "127.0.0.1:0")
 	ApiListenAddr = flag.String("ApiListenAddr", "127.0.0.1:8080")
 	GateListenAddr = flag.String("GateListenAddr", "127.0.0.1:7100")
+	GameListenAddr = flag.String("GameListenAddr", "127.0.0.1:7200")
 
 	ExternalHost = flag.String("ExternalHost", "")
 	if ExternalHost == "" && Env == Local {
 		ExternalHost = "127.0.0.1"
 	}
+}
 
-	if ServerName == "" || ServerIndex == -1 {
-		logx.Fatalf("ServerName or ServerIndex is empty")
+func MustValidate() {
+	if ServerName == "" || ServerIndex < 0 {
+		logx.Fatalf("env: ServerName or ServerIndex is invalid (name=%q index=%d)", ServerName, ServerIndex)
 	}
 }
