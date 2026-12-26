@@ -13,6 +13,7 @@ type Endpoint struct {
 	RpcPort      int    `json:"rpc_port"`
 	ExternalHost string `json:"external_host"`
 	NetTcpPort   int    `json:"net_tcp_port"`
+	Load         int    `json:"load"`
 }
 
 func (e *Endpoint) SetRpcAddr(addr *net.TCPAddr, host string) errorx.IErr {

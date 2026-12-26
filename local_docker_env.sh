@@ -18,7 +18,7 @@ else
     docker run -d \
         --name "${REDIS_CONTAINER}" \
         -p "${REDIS_PORT}:6379" \
-        redis:7 >/dev/null
+        redis:7.4 >/dev/null
 fi
 
 if docker ps -a --format '{{.Names}}' | grep -qx "${MYSQL_CONTAINER}"; then
