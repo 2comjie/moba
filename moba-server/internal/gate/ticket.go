@@ -16,23 +16,23 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-type Store struct {
+type TicketStore struct {
 	rc        redis.UniversalClient
 	keyPrefix string
 }
 
-func New(rc redis.UniversalClient) *Store {
+func NewTicketStore(rc redis.UniversalClient) *TicketStore {
 	if rc == nil {
 		logx.Fatal("nil redis client")
 	}
 	prefix := "moba:" + env.Env
-	return &Store{
+	return &TicketStore{
 		rc:        rc,
 		keyPrefix: prefix + ":gate:ticket:",
 	}
 }
 
-func (s *Store) Issue(ctx context.Context, uid uint64, gateIdx int) (string, errorx.IErr) {
+func (s *TicketStore) Issue(ctx context.Context, uid uint64, gateIdx int) (string, errorx.IErr) {
 	if uid == 0 {
 		return "", errcode.ErrInvalidParam
 	}
@@ -42,12 +42,12 @@ func (s *Store) Issue(ctx context.Context, uid uint64, gateIdx int) (string, err
 	tk := base64.RawURLEncoding.EncodeToString(random[:])
 	err := s.rc.Set(ctx, s.key(gateIdx, tk), uid, 120*time.Second).Err()
 	if err != nil {
-		return "", errcode.ErrInternal
+		return "", errcode.ErrInternal.Wrap(err)
 	}
 	return tk, nil
 }
 
-func (s *Store) Consume(ctx context.Context, gateIdx int, tk string) (uint64, errorx.IErr) {
+func (s *TicketStore) Consume(ctx context.Context, gateIdx int, tk string) (uint64, errorx.IErr) {
 	if len(tk) != base64.RawURLEncoding.EncodedLen(32) {
 		return 0, errcode.ErrInvalidParam
 	}
@@ -56,12 +56,12 @@ func (s *Store) Consume(ctx context.Context, gateIdx int, tk string) (uint64, er
 		return 0, errcode.ErrInvalidTicket
 	}
 	if err != nil {
-		return 0, errcode.ErrInternal
+		return 0, errcode.ErrInternal.Wrap(err)
 	}
 	return uid, nil
 }
 
-func (s *Store) key(gateIdx int, tk string) string {
+func (s *TicketStore) key(gateIdx int, tk string) string {
 	digest := sha256.Sum256([]byte(tk))
 	return fmt.Sprintf("%s%d:%x", s.keyPrefix, gateIdx, digest)
 }

@@ -8,6 +8,7 @@ require (
 	github.com/2comjie/ntool v0.1.9
 	github.com/alicebob/miniredis/v2 v2.38.0
 	github.com/go-sql-driver/mysql v1.11.0
+	github.com/hashicorp/golang-lru/v2 v2.0.7
 	github.com/redis/go-redis/v9 v9.19.0
 	github.com/spf13/cast v1.10.0
 	google.golang.org/grpc v1.83.2

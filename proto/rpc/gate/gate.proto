@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package moba.rpc.gate;
+
+import "packet/packet.proto";
+
+option go_package = "github.com/2comjie/moba-server/pb/rpc/gate;gatepb";
+option csharp_namespace = "Moba.Pb.Rpc.Gate";
+
+service Gate {
+  rpc Push(PushReq) returns (PushRsp);
+  rpc Broadcast(moba.packet.Push) returns (BroadcastRsp);
+}
+
+message PushReq {
+  uint64 uid = 1;
+  string route_token = 2;
+  moba.packet.Push packet = 3;
+}
+
+message PushRsp {}
+
+message BroadcastRsp {
+  uint64 queued_count = 1;
+}
