@@ -1,0 +1,6 @@
+{
+  "allowed_origins": ["*"],
+  "trusted_proxies": [],
+  "max_body_bytes": 1048576,
+  "access_token_ttl_sec": 604800
+}
