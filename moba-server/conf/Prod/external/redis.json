@@ -1,0 +1,22 @@
+{
+  "registry": {
+    "host": "redis-registry",
+    "port": 6379,
+    "username": "",
+    "password": "",
+    "db": 0,
+    "max_idle": 8,
+    "max_active": 32,
+    "idle_timeout": 300
+  },
+  "game": {
+    "host": "redis-game",
+    "port": 6379,
+    "username": "",
+    "password": "",
+    "db": 0,
+    "max_idle": 8,
+    "max_active": 32,
+    "idle_timeout": 300
+  }
+}

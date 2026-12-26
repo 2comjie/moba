@@ -1,0 +1,7 @@
+{
+  "account": {
+    "dsn": "moba@tcp(mysql:3306)/moba-main?charset=utf8mb4",
+    "open_conn": 32,
+    "idle_conn": 8
+  }
+}

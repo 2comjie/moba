@@ -1,0 +1,22 @@
+{
+  "registry": {
+    "host": "127.0.0.1",
+    "port": 6379,
+    "username": "",
+    "password": "",
+    "db": 0,
+    "max_idle": 4,
+    "max_active": 16,
+    "idle_timeout": 300
+  },
+  "game": {
+    "host": "127.0.0.1",
+    "port": 6379,
+    "username": "",
+    "password": "",
+    "db": 1,
+    "max_idle": 4,
+    "max_active": 16,
+    "idle_timeout": 300
+  }
+}

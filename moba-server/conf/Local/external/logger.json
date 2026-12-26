@@ -1,0 +1,6 @@
+
+{
+  "path": "./logs",
+  "stdout": true,
+  "level": "debug"
+}
