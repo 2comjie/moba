@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package moba.packet;
+
+option go_package = "github.com/2comjie/moba-server/pb/packet;packetpb";
+option csharp_namespace = "Moba.Pb.Packet";
+
+
+enum PkType{
+  Unspecified = 0;
+  PkTypeReq = 1;
+  PkTypeRsp = 2;
+  PkTypePush = 3;
+  PkTypePing = 4;
+  PkTypePong = 5;
+}
+
+message Header {
+  uint32 seq       = 1;
+  uint32 router_id = 2;
+}
+
+message Req  { Header header = 1; bytes body = 2; }
+message Rsp  { Header header = 1; int32 code = 2; string msg = 3; bytes body = 4; }
+message Push { Header header = 1; bytes body = 2; }
+message Ping { uint32 seq = 1; int64 client_time_unix = 2; }
+message Pong { uint32 seq = 1; int64 server_time_unix = 2; }

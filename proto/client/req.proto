@@ -1,0 +1,18 @@
+syntax = "proto3";
+
+package moba.client;
+
+
+option go_package = "github.com/2comjie/moba-server/pb/client;clientpb";
+option csharp_namespace = "Moba.Pb.Client";
+
+enum RouterId {
+  Unknown = 0;
+  Bind = 1;
+}
+
+message BindReq{
+  string ticket = 1;
+}
+message BindRsp{
+}
