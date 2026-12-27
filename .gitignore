@@ -48,6 +48,7 @@ moba-server/bin/
 # IDE 与系统文件
 .DS_Store
 .idea/
+.run/
 .vs/
 .vscode/
 
