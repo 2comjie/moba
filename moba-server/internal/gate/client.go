@@ -22,7 +22,7 @@ type Client struct {
 
 func NewClient(locator *Locator, dialer *rpc.Dialer) *Client {
 	if locator == nil || dialer == nil {
-		logx.Fatal("gate: nil locator or dialer")
+		logx.Fatal("nil locator or dialer")
 	}
 	return &Client{
 		locator: locator,

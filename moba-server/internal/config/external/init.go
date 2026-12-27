@@ -12,15 +12,15 @@ var mysqlConf nconf.WatchedValue[map[string]MysqlConf]
 func Init(center nconf.Config) {
 	err := loggerConf.Init(center, "external.logger")
 	if err != nil {
-		logx.Fatalf("初始化 external.logger 失败 error=%v", err)
+		logx.Fatalf("初始化 external.logger 失败 err %+v", err)
 	}
 	err = redisConf.Init(center, "external.redis")
 	if err != nil {
-		logx.Fatalf("初始化 external.redis 失败 error=%v", err)
+		logx.Fatalf("初始化 external.redis 失败 err %+v", err)
 	}
 	err = mysqlConf.Init(center, "external.mysql")
 	if err != nil {
-		logx.Fatalf("初始化 external.mysql 失败 error=%v", err)
+		logx.Fatalf("初始化 external.mysql 失败 err %+v", err)
 	}
 
 	RedisRegistry = GetRedisConf("registry").NewClient()

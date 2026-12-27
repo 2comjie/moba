@@ -41,7 +41,7 @@ func init() {
 
 func MustValidate() {
 	if ServerName == "" || ServerIndex < 0 {
-		logx.Fatalf("env: ServerName or ServerIndex is invalid (name=%q index=%d)", ServerName, ServerIndex)
+		logx.Fatalf("ServerName or ServerIndex is invalid name %q index %d", ServerName, ServerIndex)
 	}
 }
 

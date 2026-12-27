@@ -24,7 +24,7 @@ type Server struct {
 
 func NewServer(args module.CommonArgs, signer *httpx.TokenSigner) *Server {
 	if args.Limiter == nil || signer == nil {
-		logx.Fatal("account: nil limiter or signer")
+		logx.Fatal("nil limiter or signer")
 	}
 
 	s := &Server{
@@ -62,7 +62,7 @@ func (s *Server) initRouter(args module.CommonArgs) {
 
 func (s *Server) initCron(args module.CommonArgs) {
 	if _, err := args.Cron.AddFunc("@hourly", s.cleanExpiredCredentials); err != nil {
-		logx.Fatalf("account: register cleanup cron failed err=%v", err)
+		logx.Fatalf("register cleanup cron failed err %+v", err)
 	}
 }
 
@@ -113,10 +113,10 @@ func (s *Server) cleanExpiredCredentials() {
 
 	affected, err := s.store.CleanExpiredCredentials(ctx)
 	if err != nil {
-		logx.Warnf("account: clean expired credentials failed err=%v", err)
+		logx.Warnf("clean expired credentials failed err %+v", err)
 		return
 	}
 	if affected > 0 {
-		logx.Infof("account: cleaned expired credentials count=%d", affected)
+		logx.Infof("cleaned expired credentials count %d", affected)
 	}
 }

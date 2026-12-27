@@ -46,7 +46,7 @@ type TokenSigner struct {
 
 func NewTokenSigner(signingKey string, ttlSec int64) *TokenSigner {
 	if len(signingKey) < 32 || ttlSec <= 0 {
-		logx.Fatalf("httpx: signing_key must be >= 32 bytes and access_token_ttl_sec > 0")
+		logx.Fatal("signing_key must be at least 32 bytes and access_token_ttl_sec positive")
 	}
 	return &TokenSigner{
 		key: []byte(signingKey),

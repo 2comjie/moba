@@ -23,6 +23,6 @@ func Run() {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	if err := server.Shutdown(ctx); err != nil {
-		logx.Errorf("api shutdown failed err=%v", err)
+		logx.Errorf("shutdown failed err %+v", err)
 	}
 }

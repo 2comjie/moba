@@ -65,7 +65,7 @@ func NewEngine(conf networkConf.Api) *echo.Echo {
 		for _, cidr := range conf.TrustedProxies {
 			_, ipNet, err := net.ParseCIDR(cidr)
 			if err != nil {
-				logx.Fatalf("invalid trusted_proxies cidr=%s err=%v", cidr, err)
+				logx.Fatalf("invalid trusted_proxies cidr %s err %+v", cidr, err)
 			}
 			trusts = append(trusts, echo.TrustIPRange(ipNet))
 		}
@@ -200,7 +200,7 @@ func PopAuthMiddleware(signer *TokenSigner) echo.MiddlewareFunc {
 
 func RateLimitMiddleware(checker *ratelimit.Checker) echo.MiddlewareFunc {
 	if checker == nil {
-		logx.Fatal("httpx: nil rate limit checker")
+		logx.Fatal("nil rate limit checker")
 	}
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c *echo.Context) error {

@@ -18,7 +18,7 @@ var apiConf nconf.WatchedValue[Api]
 
 func InitApi(center nconf.Config) {
 	if err := apiConf.Init(center, "network.api"); err != nil {
-		logx.Fatalf("初始化 network.api 失败 error=%v", err)
+		logx.Fatalf("初始化 network.api 失败 err %+v", err)
 	}
 }
 

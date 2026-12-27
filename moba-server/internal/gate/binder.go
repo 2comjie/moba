@@ -53,7 +53,7 @@ type Binder struct {
 
 func NewBinder(rc redis.UniversalClient) *Binder {
 	if rc == nil {
-		logx.Fatal("gate: nil redis client")
+		logx.Fatal("nil redis client")
 	}
 	prefix := "moba:" + env.Env
 	return &Binder{

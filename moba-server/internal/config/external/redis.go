@@ -41,7 +41,7 @@ func (c RedisConf) NewClient() *redis.Client {
 func GetRedisConf(name string) RedisConf {
 	config, ok := redisConf.Load()[name]
 	if !ok || config.Host == "" || config.Port < 1 || config.Port > 65535 {
-		logx.Fatalf("external: Redis %q 缺少有效的连接地址", name)
+		logx.Fatalf("Redis %q 缺少有效的连接地址", name)
 	}
 	return config
 }

@@ -18,7 +18,7 @@ func Init() nconf.Config {
 
 	center, err := NewConfigCenter()
 	if err != nil {
-		logx.Fatalf("初始化配置中心失败 error=%v", err)
+		logx.Fatalf("初始化配置中心失败 err %+v", err)
 	}
 	external.Init(center)
 	return center

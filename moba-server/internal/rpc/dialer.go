@@ -30,7 +30,7 @@ type Dialer struct {
 
 func NewDialer(center *registry.Center, options ...grpc.DialOption) *Dialer {
 	if center == nil {
-		logx.Fatalf("rpc: nil registry center")
+		logx.Fatal("nil registry center")
 	}
 	if len(options) == 0 {
 		options = []grpc.DialOption{grpc.WithTransportCredentials(insecure.NewCredentials())}

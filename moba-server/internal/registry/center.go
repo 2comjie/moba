@@ -60,7 +60,7 @@ type Center struct {
 
 func New(rc redis.UniversalClient) *Center {
 	if rc == nil {
-		logx.Fatalf("registry: nil redis client")
+		logx.Fatal("nil redis client")
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -80,7 +80,7 @@ func New(rc redis.UniversalClient) *Center {
 
 	// 启动前先同步拉取一次 消除首次定时刷新前的服务发现空窗期
 	if err := c.refresh(c.ctx); err != nil {
-		logx.Warnf("registry: initial refresh failed err=%v", err)
+		logx.Warnf("initial refresh failed err %+v", err)
 	}
 	go c.watch()
 	return c
@@ -277,11 +277,11 @@ func (c *Center) renew(ctx context.Context, reg *Registration) {
 		cancel()
 
 		if err != nil {
-			logx.Warnf("registry: renew failed node=%s err=%v", reg.nodeId, err)
+			logx.Warnf("renew failed node %s err %+v", reg.nodeId, err)
 			continue
 		}
 		if result == 0 {
-			logx.Warnf("registry: lease expired node=%s", reg.nodeId)
+			logx.Warnf("lease expired node %s", reg.nodeId)
 			return
 		}
 	}
@@ -297,7 +297,7 @@ func (c *Center) refresh(ctx context.Context) error {
 	for key, raw := range values {
 		var ep endpoint.Endpoint
 		if err := json.Unmarshal([]byte(raw), &ep); err != nil {
-			logx.Warnf("registry: invalid endpoint key=%s err=%v", key, err)
+			logx.Warnf("invalid endpoint key %s err %+v", key, err)
 			continue
 		}
 		nodes := endpoints[ep.Service]
@@ -335,7 +335,7 @@ func (c *Center) watch() {
 		}
 
 		if err := c.refresh(c.ctx); err != nil && c.ctx.Err() == nil {
-			logx.Warnf("registry: refresh failed err=%v", err)
+			logx.Warnf("refresh failed err %+v", err)
 		}
 	}
 }

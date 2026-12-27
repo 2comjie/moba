@@ -38,11 +38,11 @@ type Locator struct {
 
 func NewLocator(rc redis.UniversalClient) *Locator {
 	if rc == nil {
-		logx.Fatal("gate: nil redis client")
+		logx.Fatal("nil redis client")
 	}
 	local, err := simplelru.NewLRU[uint64, cachedRoute](10000, nil)
 	if err != nil {
-		logx.Fatalf("gate: init route cache failed err=%v", err)
+		logx.Fatalf("init route cache failed err %+v", err)
 	}
 
 	prefix := "moba:" + env.Env
@@ -62,7 +62,7 @@ func NewLocator(rc redis.UniversalClient) *Locator {
 	// 启动时同步等待订阅就绪 避免首次写入本地缓存与失效订阅之间产生丢通知窗口
 	subCtx, subCancel := context.WithTimeout(ctx, 2*time.Second)
 	if _, err := sub.Receive(subCtx); err != nil {
-		logx.Warnf("gate: initial route subscription failed err=%v", err)
+		logx.Warnf("initial route subscription failed err %+v", err)
 	} else {
 		l.listening = true
 	}
@@ -190,7 +190,7 @@ func (l *Locator) watch(sub *redis.PubSub) {
 			case *redis.Message:
 				var change RouteChange
 				if err := json.Unmarshal([]byte(msg.Payload), &change); err != nil {
-					logx.Warnf("gate: invalid route change payload err=%v", err)
+					logx.Warnf("invalid route change payload err %+v", err)
 					continue
 				}
 				l.onRouteChanged(change)

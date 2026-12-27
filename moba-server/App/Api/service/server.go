@@ -67,37 +67,37 @@ func (s *Server) initModules(engine *echo.Echo, signer *httpx.TokenSigner) {
 func (s *Server) Start() {
 	httpLis, err := net.Listen("tcp", env.ApiListenAddr)
 	if err != nil {
-		logx.Fatalf("api: http listen failed addr=%s err=%v", env.ApiListenAddr, err)
+		logx.Fatalf("http listen failed addr %s err %+v", env.ApiListenAddr, err)
 	}
 	rpcLis, err := net.Listen("tcp", env.RpcListenAddr)
 	if err != nil {
 		_ = httpLis.Close()
-		logx.Fatalf("api: rpc listen failed addr=%s err=%v", env.RpcListenAddr, err)
+		logx.Fatalf("rpc listen failed addr %s err %+v", env.RpcListenAddr, err)
 	}
 	if bizErr := s.ep.SetRpcAddr(rpcLis.Addr().(*net.TCPAddr), env.RpcHost); bizErr != nil {
 		_ = httpLis.Close()
 		_ = rpcLis.Close()
-		logx.Fatalf("api: set rpc addr failed err=%v", bizErr)
+		logx.Fatalf("set rpc addr failed err %+v", bizErr)
 	}
 	if err := s.center.Register(s.ep); err != nil {
 		_ = httpLis.Close()
 		_ = rpcLis.Close()
 		s.center.Close()
-		logx.Fatalf("api: register failed err=%v", err)
+		logx.Fatalf("register failed err %+v", err)
 	}
 
 	s.cron.Start()
 	go func() {
 		if err := s.httpServer.Serve(httpLis); !errors.Is(err, http.ErrServerClosed) {
-			logx.Fatalf("api: http serve exited err=%v", errors.Join(err, s.unregister()))
+			logx.Fatalf("http serve exited err %+v", errors.Join(err, s.unregister()))
 		}
 	}()
 	go func() {
 		if err := s.rpcServer.Serve(rpcLis); err != nil && !errors.Is(err, grpc.ErrServerStopped) {
-			logx.Fatalf("api: rpc serve exited err=%v", errors.Join(err, s.unregister()))
+			logx.Fatalf("rpc serve exited err %+v", errors.Join(err, s.unregister()))
 		}
 	}()
-	logx.Infof("api started http=%s rpc=%s index=%d", httpLis.Addr(), rpcLis.Addr(), s.ep.Index)
+	logx.Infof("started http %s rpc %s index %d", httpLis.Addr(), rpcLis.Addr(), s.ep.Index)
 }
 
 func (s *Server) Shutdown(ctx context.Context) error {

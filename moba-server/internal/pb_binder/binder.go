@@ -35,14 +35,14 @@ func init() {
 			rsp, _ := protoregistry.GlobalTypes.FindMessageByName(file.Package().Append(protoreflect.Name(name + "Rsp")))
 			push, _ := protoregistry.GlobalTypes.FindMessageByName(file.Package().Append(protoreflect.Name(name + "Push")))
 			if req == nil && rsp == nil && push == nil {
-				logx.Fatalf("pb_binder: 路由 %s 缺少对应消息", value.FullName())
+				logx.Fatalf("路由 %s 缺少对应消息", value.FullName())
 			}
 			if req != nil || rsp != nil {
 				if req == nil || rsp == nil {
-					logx.Fatalf("pb_binder: 路由 %s 必须同时定义 Req 和 Rsp", value.FullName())
+					logx.Fatalf("路由 %s 必须同时定义 Req 和 Rsp", value.FullName())
 				}
 				if _, exists := requestBindings[routerId]; exists {
-					logx.Fatalf("pb_binder: 请求路由编号重复 %d", routerId)
+					logx.Fatalf("请求路由编号重复 %d", routerId)
 				}
 				requestBindings[routerId] = RequestBinding{Req: req, Rsp: rsp}
 				routerIds[req.Descriptor().FullName()] = routerId
@@ -50,7 +50,7 @@ func init() {
 			}
 			if push != nil {
 				if _, exists := pushBindings[routerId]; exists {
-					logx.Fatalf("pb_binder: Push 路由编号重复 %d", routerId)
+					logx.Fatalf("Push 路由编号重复 %d", routerId)
 				}
 				pushBindings[routerId] = push
 				routerIds[push.Descriptor().FullName()] = routerId

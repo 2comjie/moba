@@ -11,13 +11,13 @@ import (
 func LocalIPv4s() (privateIps []string, publicIps []string) {
 	interfaces, err := net.Interfaces()
 	if err != nil {
-		logx.Fatalf("endpoint: 获取网卡列表失败 error=%v", err)
+		logx.Fatalf("获取网卡列表失败 err %+v", err)
 	}
 	var eth0PrivateIps []string
 	for _, iface := range interfaces {
 		addresses, err := iface.Addrs()
 		if err != nil {
-			logx.Fatalf("endpoint: 获取网卡地址失败 name=%s error=%v", iface.Name, err)
+			logx.Fatalf("获取网卡地址失败 name %s err %+v", iface.Name, err)
 		}
 		for _, a := range addresses {
 			if ipnet, ok := a.(*net.IPNet); ok && !ipnet.IP.IsLoopback() && ipnet.IP.To4() != nil {

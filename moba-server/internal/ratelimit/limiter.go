@@ -54,10 +54,10 @@ func (l *Limiter) Compile(route string, policies ...Policy) *Checker {
 	seen := make(map[string]struct{}, len(sorted))
 	for _, p := range sorted {
 		if !p.Valid() {
-			logx.Fatalf("invalid policy route=%s policy=%+v", route, p)
+			logx.Fatalf("invalid policy route %s policy %+v", route, p)
 		}
 		if _, dup := seen[p.Name]; dup {
-			logx.Fatalf("duplicate policy name route=%s name=%s", route, p.Name)
+			logx.Fatalf("duplicate policy name route %s name %s", route, p.Name)
 		}
 		seen[p.Name] = struct{}{}
 	}

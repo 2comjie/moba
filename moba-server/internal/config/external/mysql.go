@@ -22,7 +22,7 @@ func newMysqlClient(name string) *sql.DB {
 	}
 	db, err := sql.Open("mysql", config.DSN)
 	if err != nil {
-		logx.Fatalf("初始化 external.mysql.%s 失败 error=%v", name, err)
+		logx.Fatalf("初始化 external.mysql.%s 失败 err %+v", name, err)
 	}
 	db.SetMaxOpenConns(config.OpenConn)
 	db.SetMaxIdleConns(config.IdleConn)
