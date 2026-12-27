@@ -6,13 +6,16 @@ import (
 	"crypto/ed25519"
 	"encoding/base64"
 	"io"
+	"math"
 	"net"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
 	networkConf "github.com/2comjie/moba-server/internal/config/network"
 	"github.com/2comjie/moba-server/internal/errcode"
+	"github.com/2comjie/moba-server/internal/ratelimit"
 	"github.com/2comjie/ntool/errorx"
 	"github.com/2comjie/ntool/logx"
 	"github.com/2comjie/ntool/logx/logdef"
@@ -189,6 +192,43 @@ func PopAuthMiddleware(signer *TokenSigner) echo.MiddlewareFunc {
 
 			c.Set(uidContextKey, uid)
 			bindUidToLogger(req.Context(), uid)
+			return next(c)
+		}
+	}
+}
+
+func RateLimitMiddleware(checker *ratelimit.Checker) echo.MiddlewareFunc {
+	if checker == nil {
+		logx.Fatal("httpx: nil rate limit checker")
+	}
+	return func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(c *echo.Context) error {
+			ctx := c.Request().Context()
+			uid, _ := echo.ContextGet[uint64](c, uidContextKey)
+			hdr := GetHeader(ctx)
+			ip := hdr.Ip
+			if ip == "" {
+				ip = c.RealIP()
+			}
+
+			dec := checker.Allow(ctx, ratelimit.Subject{
+				Uid:      uid,
+				DeviceId: hdr.DeviceId,
+				Ip:       ip,
+			})
+			if dec.Result == ratelimit.ResultDryRunReject || dec.Degraded {
+				Log(ctx).WithFields(logdef.Fields{
+					"rl_route":  checker.Route(),
+					"rl_policy": dec.PolicyName,
+					"rl_result": dec.Result.String(),
+					"degraded":  dec.Degraded,
+				}).Warn("rate limit notice")
+			}
+			if !dec.Allowed {
+				retrySec := max(int(math.Ceil(dec.RetryAfter.Seconds())), 1)
+				c.Response().Header().Set(echo.HeaderRetryAfter, strconv.Itoa(retrySec))
+				return errcode.ErrTooManyRequests
+			}
 			return next(c)
 		}
 	}
