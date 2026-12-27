@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
@@ -8,6 +9,7 @@ using Moba.HotUpdate.Net.Crypto;
 using Newtonsoft.Json;
 using UnityEngine;
 using UnityEngine.Networking;
+using Debug = UnityEngine.Debug;
 
 namespace Moba.HotUpdate.Net
 {
@@ -128,8 +130,7 @@ namespace Moba.HotUpdate.Net
             if (persist) _store.SaveLogin(rsp.OpenId, rsp.Token, rsp.ExpiresAtSec);
         }
 
-        private async UniTask<TRsp> SendPostAsync<TRsp>(string path, object bodyObj, bool requireAuth,
-            CancellationToken ct)
+        private async UniTask<TRsp> SendPostAsync<TRsp>(string path, object bodyObj, bool requireAuth, CancellationToken ct)
         {
             var bodyJson = bodyObj == null ? "{}" : JsonConvert.SerializeObject(bodyObj);
             var bodyBytes = Encoding.UTF8.GetBytes(bodyJson);
@@ -150,7 +151,10 @@ namespace Moba.HotUpdate.Net
 
             if (requireAuth)
             {
-                if (string.IsNullOrEmpty(AccessToken)) throw new ApiException(ErrUnauthorizedCode, "尚未登录");
+                if (string.IsNullOrEmpty(AccessToken))
+                {
+                    throw new ApiException(ErrUnauthorizedCode, "尚未登录");
+                }
                 var ts = NowServerUnixSec();
                 var escapedPath = new Uri(url).AbsolutePath;
                 var sign = SignPop("POST", escapedPath, ts, resVersion, AccessToken, bodyBytes);
@@ -159,26 +163,42 @@ namespace Moba.HotUpdate.Net
                 request.SetRequestHeader("X-Sign", sign);
             }
 
+            var sw = Stopwatch.StartNew();
             try
             {
                 await request.SendWebRequest().ToUniTask(cancellationToken: ct);
             }
             catch (UnityWebRequestException ex)
             {
+                Debug.LogError($"[ApiClient] POST {path} failed status {request.responseCode} cost_ms {sw.ElapsedMilliseconds} err {ex.Message}");
                 throw new Exception($"HTTP 请求失败 path {path} err {ex.Message}", ex);
             }
 
             SyncServerTime(request);
 
+            var traceId = request.GetResponseHeader("X-Trace-Id") ?? string.Empty;
             var rawResponse = request.downloadHandler.text;
             var reply = JsonConvert.DeserializeObject<ApiReply<TRsp>>(rawResponse);
-            if (reply == null) throw new Exception($"服务端返回空响应 path {path}");
-            if (reply.Code != 0) throw new ApiException(reply.Code, reply.Msg);
+            if (reply == null)
+            {
+                Debug.LogError($"[ApiClient] POST {path} empty_reply cost_ms {sw.ElapsedMilliseconds} trace_id {traceId}");
+                throw new Exception($"服务端返回空响应 path {path}");
+            }
+            if (reply.Code != 0)
+            {
+                Debug.LogWarning($"[ApiClient] POST {path} biz_err code {reply.Code} msg {reply.Msg} cost_ms {sw.ElapsedMilliseconds} trace_id {traceId}");
+                throw new ApiException(reply.Code, reply.Msg);
+            }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            Debug.Log($"[ApiClient] POST {path} ok cost_ms {sw.ElapsedMilliseconds} trace_id {traceId} body {rawResponse}");
+#else
+            Debug.Log($"[ApiClient] POST {path} ok cost_ms {sw.ElapsedMilliseconds} trace_id {traceId}");
+#endif
             return reply.Data;
         }
 
-        private string SignPop(string method, string escapedPath, long ts, string resVersion, string accessToken,
-            byte[] bodyBytes)
+        private string SignPop(string method, string escapedPath, long ts, string resVersion, string accessToken, byte[] bodyBytes)
         {
             var tkSum = Sha256LowerHex(Encoding.UTF8.GetBytes(accessToken));
             var bodySum = Sha256LowerHex(bodyBytes);
