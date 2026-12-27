@@ -1,0 +1,101 @@
+// 固定测试公钥仅用于直接调试登录接口 完整自动登录 缓存与 PoP 签名引入 < ./http_auth.js
+
+### 游客登录（新建游客，guest_id 留空 → 服务端自动生成）
+POST {{baseUrl}}/open/account/login
+Content-Type: application/json
+X-Platform: {{platform}}
+X-Device-Id: {{deviceId}}
+X-App-Version: {{appVersion}}
+X-Res-Version: {{resVersion}}
+X-Device-Os: {{deviceOs}}
+
+{
+  "login_type": 1,
+  "sign_public_key": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",
+  "guest_login": {
+    "guest_id": ""
+  }
+}
+
+> {%
+  if (response.body && response.body.code === 0 && response.body.data) {
+    client.global.set("last_uid", String(response.body.data.uid));
+    if (response.body.data.open_id) {
+      client.global.set("last_open_id", response.body.data.open_id);
+    }
+    if (response.body.data.token) {
+      client.global.set("last_login_token", response.body.data.token);
+    }
+    client.global.set("last_access_token", response.body.data.access_token);
+  }
+%}
+
+### 游客登录（老游客回登，复用上一步保存的 last_open_id）
+POST {{baseUrl}}/open/account/login
+Content-Type: application/json
+X-Platform: {{platform}}
+X-Device-Id: {{deviceId}}
+X-App-Version: {{appVersion}}
+X-Res-Version: {{resVersion}}
+X-Device-Os: {{deviceOs}}
+
+{
+  "login_type": 1,
+  "sign_public_key": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",
+  "guest_login": {
+    "guest_id": "{{last_open_id}}"
+  }
+}
+
+> {%
+  if (response.body && response.body.code === 0 && response.body.data) {
+    client.global.set("last_uid", String(response.body.data.uid));
+    if (response.body.data.token) {
+      client.global.set("last_login_token", response.body.data.token);
+    }
+    client.global.set("last_access_token", response.body.data.access_token);
+  }
+%}
+
+### Debug 登录（login_type=3，仅 Local 环境可用，uid 为 8 位数字）
+POST {{baseUrl}}/open/account/login
+Content-Type: application/json
+X-Platform: {{platform}}
+X-Device-Id: {{deviceId}}
+X-App-Version: {{appVersion}}
+X-Res-Version: {{resVersion}}
+X-Device-Os: {{deviceOs}}
+
+{
+  "login_type": 3,
+  "sign_public_key": "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo",
+  "debug_login": {
+    "uid": "{{uid}}"
+  }
+}
+
+> {%
+  if (response.body && response.body.code === 0 && response.body.data) {
+    client.global.set("last_uid", String(response.body.data.uid));
+    client.global.set("last_access_token", response.body.data.access_token);
+  }
+%}
+
+### HttpToken 回登（自动获取同一游客的 Token 并续期，同 skyjo 的 http_auth.js 方式）
+< ./http_auth.js
+
+POST {{baseUrl}}/open/account/login
+Content-Type: application/json
+X-Platform: {{auth_platform}}
+X-Device-Id: {{auth_device_id}}
+X-App-Version: {{auth_app_version}}
+X-Res-Version: {{auth_res_version}}
+X-Device-Os: {{auth_device_os}}
+
+{
+  "login_type": 2,
+  "sign_public_key": "{{auth_public_key}}",
+  "http_token_login": {
+    "token": "{{auth_login_token}}"
+  }
+}

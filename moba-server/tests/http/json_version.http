@@ -1,0 +1,45 @@
+// 选择 local / prod 后直接运行任一请求 /open/version 无需登录鉴权
+
+### 获取客户端版本与资源信息（iOS）
+POST {{baseUrl}}/open/version
+Content-Type: application/json
+X-Platform: iOS
+X-Device-Id: {{deviceId}}
+X-App-Version: {{appVersion}}
+X-Res-Version: {{resVersion}}
+X-Device-Os: {{deviceOs}}
+
+{}
+
+### 获取客户端版本与资源信息（Android）
+POST {{baseUrl}}/open/version
+Content-Type: application/json
+X-Platform: Android
+X-Device-Id: {{deviceId}}
+X-App-Version: {{appVersion}}
+X-Res-Version: {{resVersion}}
+X-Device-Os: Android 15
+
+{}
+
+### 获取客户端版本与资源信息（Windows）
+POST {{baseUrl}}/open/version
+Content-Type: application/json
+X-Platform: Windows
+X-Device-Id: {{deviceId}}
+X-App-Version: {{appVersion}}
+X-Res-Version: {{resVersion}}
+X-Device-Os: Windows 11
+
+{}
+
+### 获取客户端版本与资源信息（低版本强更校验）
+POST {{baseUrl}}/open/version
+Content-Type: application/json
+X-Platform: iOS
+X-Device-Id: {{deviceId}}
+X-App-Version: 0.9.0
+X-Res-Version: 0.9.0
+X-Device-Os: {{deviceOs}}
+
+{}

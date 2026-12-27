@@ -7,28 +7,20 @@ import (
 	"github.com/2comjie/moba-server/App/Api/module"
 	versionConf "github.com/2comjie/moba-server/internal/config/version"
 	"github.com/2comjie/moba-server/internal/httpx"
-	"github.com/2comjie/moba-server/internal/ratelimit"
 	"github.com/2comjie/ntool/errorx"
-	"github.com/2comjie/ntool/logx"
 )
 
 type Server struct{}
 
 func NewServer(args module.CommonArgs) *Server {
-	if args.Limiter == nil {
-		logx.Fatal("nil limiter")
-	}
+
 	s := &Server{}
 	s.initRouter(args)
 	return s
 }
 
 func (s *Server) initRouter(args module.CommonArgs) {
-	check := args.Limiter.Compile("/open/version",
-		ratelimit.Policy{Name: "route", Scope: ratelimit.ScopeLocal, By: ratelimit.ByRoute, Limit: 3000, Window: time.Second},
-		ratelimit.Policy{Name: "ip_burst", Scope: ratelimit.ScopeLocal, By: ratelimit.ByIp, Limit: 10, Window: time.Second},
-	)
-	httpx.Post(args.OpenGroup, "/version", s.GetVersion, httpx.RateLimitMiddleware(check))
+	httpx.Post(args.OpenGroup, "/version", s.GetVersion)
 }
 
 func (s *Server) GetVersion(ctx context.Context, _ *GetVersionReq) (*GetVersionRsp, errorx.IErr) {
