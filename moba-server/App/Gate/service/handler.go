@@ -110,11 +110,11 @@ func (s *Server) handleBind(ctx context.Context, current *session.Session, req *
 		return err
 	}
 
-	if err := s.sessions.Bind(ctx, uid, current, rspFrame); err != nil {
-		if errors.Is(err, session.ErrRouteBind) {
-			return s.sendRsp(current, req.Header, nil, errcode.ErrUnavailable.WithMsg("网关绑定暂不可用"))
+	if bizErr := s.sessions.Bind(ctx, uid, current, rspFrame); bizErr != nil {
+		if errors.Is(bizErr, errcode.ErrUnavailable) {
+			return s.sendRsp(current, req.Header, nil, bizErr)
 		}
-		return err
+		return bizErr
 	}
 
 	logx.Infof("session bound uid %d gate_index %d", uid, s.ep.Index)

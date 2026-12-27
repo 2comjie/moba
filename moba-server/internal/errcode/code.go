@@ -19,9 +19,11 @@ var (
 	ErrMaintenance     = errorx.New(1009, "服务器维护中")
 
 	// 2xxx Gate 网关会话错误
-	ErrInvalidTicket  = errorx.New(2001, "网关票据无效或已过期")
-	ErrUnboundSession = errorx.New(2002, "连接尚未完成绑定")
-	ErrSessionClosed  = errorx.New(2003, "连接已关闭")
+	ErrInvalidTicket      = errorx.New(2001, "网关票据无效或已过期")
+	ErrUnboundSession     = errorx.New(2002, "连接尚未完成绑定")
+	ErrSessionClosed      = errorx.New(2003, "连接已关闭")
+	ErrSendQueueFull      = errorx.New(2004, "发送队列已满")
+	ErrTooManyConnections = errorx.New(2005, "网关连接数已达上限")
 
 	// 3xxx Matcher 匹配错误
 	ErrAlreadyMatching = errorx.New(3001, "已在匹配队列中")

@@ -3,25 +3,19 @@ package session
 import (
 	"context"
 	"crypto/rand"
-	"errors"
 	"sync"
 	"time"
 
 	networkConf "github.com/2comjie/moba-server/internal/config/network"
+	"github.com/2comjie/moba-server/internal/errcode"
 	"github.com/2comjie/moba-server/internal/gate"
 	"github.com/2comjie/moba-server/internal/packet"
 	"github.com/2comjie/moba-server/internal/timex"
 	clientpb "github.com/2comjie/moba-server/pb/client"
 	"github.com/2comjie/nnet"
+	"github.com/2comjie/ntool/errorx"
 	"github.com/2comjie/ntool/logx"
 	"github.com/redis/go-redis/v9"
-)
-
-var (
-	ErrInvalidUid         = errors.New("session: Uid 不能为 0")
-	ErrAlreadyBound       = errors.New("session: 连接已绑定")
-	ErrTooManyConnections = errors.New("session: 连接数已达上限")
-	ErrRouteBind          = errors.New("session: 路由绑定失败")
 )
 
 type Manager struct {
@@ -114,7 +108,7 @@ func (m *Manager) Close() {
 	}
 }
 
-func (m *Manager) Open(conn nnet.Connection) (*Session, error) {
+func (m *Manager) Open(conn nnet.Connection) (*Session, errorx.IErr) {
 	s := &Session{
 		conn:      conn,
 		sendQueue: make(chan []byte, m.conf.SendQueueSize),
@@ -125,7 +119,7 @@ func (m *Manager) Open(conn nnet.Connection) (*Session, error) {
 	m.mu.Lock()
 	if m.conf.MaxConn > 0 && len(m.pending)+len(m.byUid) >= m.conf.MaxConn {
 		m.mu.Unlock()
-		return nil, ErrTooManyConnections
+		return nil, errcode.ErrTooManyConnections
 	}
 	m.pending[s] = time.Now()
 	m.mu.Unlock()
@@ -140,16 +134,16 @@ func (m *Manager) Open(conn nnet.Connection) (*Session, error) {
 	})
 	if err != nil {
 		m.remove(s)
-		return nil, err
+		return nil, errcode.ErrInternal.Wrap(err)
 	}
 	go s.writeLoop()
 	return s, nil
 }
 
 // Bind 原子完成路由注册与本地发布 并踢掉同网关旧连接
-func (m *Manager) Bind(ctx context.Context, uid uint64, s *Session, rspFrame []byte) error {
+func (m *Manager) Bind(ctx context.Context, uid uint64, s *Session, rspFrame []byte) errorx.IErr {
 	if uid == 0 {
-		return ErrInvalidUid
+		return errcode.ErrInvalidParam.WithMsg("Uid 不能为 0")
 	}
 
 	route := gate.Route{
@@ -167,14 +161,14 @@ func (m *Manager) Bind(ctx context.Context, uid uint64, s *Session, rspFrame []b
 		lock.Unlock()
 		m.unbindRoute(uid, route)
 		logx.Errorf("bind gate route failed uid %d err %+v", uid, err)
-		return ErrRouteBind
+		return errcode.ErrUnavailable.WithMsg("网关绑定暂不可用").Wrap(err)
 	}
 
-	previous, err := m.bindLocal(uid, s, route, rspFrame)
+	previous, bizErr := m.bindLocal(uid, s, route, rspFrame)
 	lock.Unlock()
-	if err != nil {
+	if bizErr != nil {
 		m.unbindRoute(uid, route)
-		return err
+		return bizErr
 	}
 	if previous != nil {
 		previous.CloseWithFrame(m.dupLoginKickFrame)
@@ -183,18 +177,18 @@ func (m *Manager) Bind(ctx context.Context, uid uint64, s *Session, rspFrame []b
 }
 
 // bindLocal 先将绑定响应入队再发布归属 确保客户端收到 BindRsp 之前不会乱序收到业务推送
-func (m *Manager) bindLocal(uid uint64, s *Session, route gate.Route, rspFrame []byte) (*Session, error) {
+func (m *Manager) bindLocal(uid uint64, s *Session, route gate.Route, rspFrame []byte) (*Session, errorx.IErr) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
 	if s.Uid() != 0 {
-		return nil, ErrAlreadyBound
+		return nil, errcode.ErrConflict.WithMsg("连接已完成绑定")
 	}
 	if _, ok := m.pending[s]; !ok {
-		return nil, ErrClosed
+		return nil, errcode.ErrSessionClosed
 	}
-	if err := s.Send(rspFrame); err != nil {
-		return nil, err
+	if bizErr := s.Send(rspFrame); bizErr != nil {
+		return nil, bizErr
 	}
 
 	delete(m.pending, s)
@@ -214,13 +208,13 @@ func (m *Manager) Count() int {
 }
 
 // Send 在同一把读锁内校验路由令牌并入队 避免推送误发给已顶号的新会话
-func (m *Manager) Send(uid uint64, routeToken string, frame []byte) error {
+func (m *Manager) Send(uid uint64, routeToken string, frame []byte) errorx.IErr {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 
 	s := m.byUid[uid]
 	if s == nil || (routeToken != "" && s.Route().Token != routeToken) {
-		return ErrClosed
+		return errcode.ErrSessionClosed
 	}
 	return s.Send(frame)
 }

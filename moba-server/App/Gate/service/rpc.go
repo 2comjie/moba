@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/2comjie/moba-server/App/Gate/session"
+	"github.com/2comjie/moba-server/internal/errcode"
 	"github.com/2comjie/moba-server/internal/packet"
 	packetpb "github.com/2comjie/moba-server/pb/packet"
 	gatepb "github.com/2comjie/moba-server/pb/rpc/gate"
@@ -21,13 +21,13 @@ func (s *Server) Push(_ context.Context, req *gatepb.PushReq) (*gatepb.PushRsp, 
 		return nil, status.Error(codes.InvalidArgument, err.Error())
 	}
 
-	err = s.sessions.Send(req.Uid, req.RouteToken, frame)
+	bizErr := s.sessions.Send(req.Uid, req.RouteToken, frame)
 	switch {
-	case err == nil:
+	case bizErr == nil:
 		return &gatepb.PushRsp{}, nil
-	case errors.Is(err, session.ErrClosed):
+	case errors.Is(bizErr, errcode.ErrSessionClosed):
 		return nil, status.Error(codes.NotFound, "session not found on gate")
-	case errors.Is(err, session.ErrSendQueueFull):
+	case errors.Is(bizErr, errcode.ErrSendQueueFull):
 		return nil, status.Error(codes.ResourceExhausted, "session send queue full")
 	default:
 		return nil, status.Error(codes.Internal, "gate push failed")

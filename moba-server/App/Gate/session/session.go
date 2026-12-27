@@ -1,18 +1,14 @@
 package session
 
 import (
-	"errors"
 	"sync"
 	"sync/atomic"
 
+	"github.com/2comjie/moba-server/internal/errcode"
 	"github.com/2comjie/moba-server/internal/gate"
 	"github.com/2comjie/moba-server/internal/timex"
 	"github.com/2comjie/nnet"
-)
-
-var (
-	ErrClosed        = errors.New("连接已关闭")
-	ErrSendQueueFull = errors.New("发送队列已满")
+	"github.com/2comjie/ntool/errorx"
 )
 
 type Session struct {
@@ -42,17 +38,17 @@ func (s *Session) Touch() {
 }
 
 // Send 将完整帧交给写循环 入队后由写循环持有切片
-func (s *Session) Send(frame []byte) error {
+func (s *Session) Send(frame []byte) errorx.IErr {
 	s.sendMu.Lock()
 	defer s.sendMu.Unlock()
 	if s.closed {
-		return ErrClosed
+		return errcode.ErrSessionClosed
 	}
 	select {
 	case s.sendQueue <- frame:
 		return nil
 	default:
-		return ErrSendQueueFull
+		return errcode.ErrSendQueueFull
 	}
 }
 
