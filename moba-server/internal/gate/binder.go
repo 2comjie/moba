@@ -7,6 +7,7 @@ import (
 	"errors"
 	"slices"
 	"strconv"
+	"time"
 
 	"github.com/2comjie/moba-server/internal/env"
 	"github.com/2comjie/moba-server/internal/eventbus"
@@ -26,13 +27,13 @@ var renewScript string
 const (
 	routeBuckets      = 10
 	routeLeaseSec     = 15
-	RouteChangedTopic = "gate:route:changed"
+	RenewInterval     = 5 * time.Second
+	routeChangedTopic = "gate:route:changed"
 )
 
 type Route struct {
-	GateIndex  int    `json:"gate_index"`
-	InstanceId string `json:"instance_id"`
-	Token      string `json:"token"`
+	GateIndex int    `json:"gate_index"`
+	Token     string `json:"token"`
 }
 
 type Binding struct {
@@ -47,6 +48,7 @@ type RouteChange struct {
 
 type Binder struct {
 	rc             redis.UniversalClient
+	bus            *eventbus.Bus
 	keys           [routeBuckets]string
 	changesChannel string
 }
@@ -56,10 +58,12 @@ func NewBinder(rc redis.UniversalClient) *Binder {
 		logx.Fatal("nil redis client")
 	}
 	prefix := "moba:" + env.Env
+	bus := eventbus.New(rc, prefix)
 	return &Binder{
 		rc:             rc,
+		bus:            bus,
 		keys:           buildRouteKeys(prefix),
-		changesChannel: eventbus.New(rc, prefix).Channel(RouteChangedTopic),
+		changesChannel: bus.Channel(routeChangedTopic),
 	}
 }
 
@@ -72,8 +76,8 @@ func buildRouteKeys(prefix string) [routeBuckets]string {
 }
 
 func (b *Binder) Bind(ctx context.Context, uid uint64, route Route) error {
-	if uid == 0 || route.InstanceId == "" || route.Token == "" {
-		return errors.New("gate: missing uid, instance_id or token")
+	if uid == 0 || route.Token == "" {
+		return errors.New("missing uid or token")
 	}
 	raw, err := json.Marshal(route)
 	if err != nil {
@@ -150,4 +154,18 @@ func (b *Binder) Renew(ctx context.Context, bindings []Binding) (map[uint64]stru
 		}
 	}
 	return lost, nil
+}
+
+func (b *Binder) WatchRouteChanges(ctx context.Context, onChange func(RouteChange)) {
+	for {
+		_ = b.bus.Subscribe(ctx, routeChangedTopic, onChange)
+		if ctx.Err() != nil {
+			return
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(time.Second):
+		}
+	}
 }

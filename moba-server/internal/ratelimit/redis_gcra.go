@@ -7,6 +7,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/2comjie/moba-server/internal/timex"
 	"github.com/2comjie/ntool/logx"
 	"github.com/2comjie/ntool/logx/logdef"
 	"github.com/redis/go-redis/v9"
@@ -66,7 +67,7 @@ func (r *redisEvaluator) eval(ctx context.Context, redisKey string, limit int, w
 }
 
 func (r *redisEvaluator) logRedisError(err error, redisKey string) {
-	now := nowMonoNano()
+	now := timex.MonoNano()
 	prev := r.lastErrLog.Load()
 	if now-prev < int64(5*time.Second) {
 		return

@@ -8,6 +8,13 @@ import (
 	"time"
 )
 
+// 基准时间提前 1 秒确保启动瞬间的单调纳秒恒大于 0 避免与零值状态混淆
+var monoEpoch = time.Now().Add(-time.Second)
+
+func MonoNano() int64 {
+	return time.Since(monoEpoch).Nanoseconds()
+}
+
 type PrettyTime string
 
 type PrettyDuration string

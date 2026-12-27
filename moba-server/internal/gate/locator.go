@@ -50,7 +50,7 @@ func NewLocator(rc redis.UniversalClient) *Locator {
 	l := &Locator{
 		rc:      rc,
 		keys:    buildRouteKeys(prefix),
-		channel: eventbus.New(rc, prefix).Channel(RouteChangedTopic),
+		channel: eventbus.New(rc, prefix).Channel(routeChangedTopic),
 		local:   local,
 		flights: make(map[uint64]chan struct{}),
 		ctx:     ctx,
@@ -157,7 +157,7 @@ func (l *Locator) loadFromRedis(ctx context.Context, uid uint64) (Route, bool, e
 	if err := json.Unmarshal(raw, &route); err != nil {
 		return Route{}, false, fmt.Errorf("gate: invalid route uid=%d: %w", uid, err)
 	}
-	if route.InstanceId == "" || route.Token == "" {
+	if route.Token == "" {
 		return Route{}, false, fmt.Errorf("gate: incomplete route uid=%d", uid)
 	}
 	return route, true, nil

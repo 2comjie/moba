@@ -6,15 +6,9 @@ import (
 )
 
 var (
-	// 基准时间提前 1 秒确保启动瞬间的单调纳秒恒大于 0 避免与零值 tat 混淆
-	monoEpoch    = time.Now().Add(-time.Second)
 	subjectSeed1 = maphash.MakeSeed()
 	subjectSeed2 = maphash.MakeSeed()
 )
-
-func nowMonoNano() int64 {
-	return int64(time.Since(monoEpoch))
-}
 
 func HashSubject(kind byte, subject string) [2]uint64 {
 	var h1 maphash.Hash

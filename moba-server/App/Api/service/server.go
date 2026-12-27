@@ -25,12 +25,12 @@ import (
 )
 
 type Server struct {
-	httpServer *http.Server
-	rpcServer  *grpc.Server
-	cron       *cron.Cron
-	limiter    *ratelimit.Limiter
-	center     *registry.Center
-	ep         endpoint.Endpoint
+	httpServer   *http.Server
+	rpcServer    *grpc.Server
+	cron         *cron.Cron
+	limiter      *ratelimit.Limiter
+	center       *registry.Center
+	ep           endpoint.Endpoint
 	accountSvr   *account.Server
 	versionSvr   *version.Server
 	reconnectSvr *reconnect.Server
@@ -103,7 +103,7 @@ func (s *Server) Start() {
 			logx.Fatalf("rpc serve exited err %+v", errors.Join(err, s.unregister()))
 		}
 	}()
-	logx.Infof("started http %s rpc %s index %d", httpLis.Addr(), rpcLis.Addr(), s.ep.Index)
+	logx.Infof("started http %s rpc %s service %s index %d", httpLis.Addr(), rpcLis.Addr(), s.ep.Service, s.ep.Index)
 }
 
 func (s *Server) Shutdown(ctx context.Context) error {

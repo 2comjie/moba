@@ -26,6 +26,7 @@ type RouterId int32
 const (
 	RouterId_Unknown RouterId = 0
 	RouterId_Bind    RouterId = 1
+	RouterId_Kick    RouterId = 2
 )
 
 // Enum value maps for RouterId.
@@ -33,10 +34,12 @@ var (
 	RouterId_name = map[int32]string{
 		0: "Unknown",
 		1: "Bind",
+		2: "Kick",
 	}
 	RouterId_value = map[string]int32{
 		"Unknown": 0,
 		"Bind":    1,
+		"Kick":    2,
 	}
 )
 
@@ -65,6 +68,55 @@ func (x RouterId) Number() protoreflect.EnumNumber {
 // Deprecated: Use RouterId.Descriptor instead.
 func (RouterId) EnumDescriptor() ([]byte, []int) {
 	return file_client_req_proto_rawDescGZIP(), []int{0}
+}
+
+type KickReason int32
+
+const (
+	KickReason_KickReasonUnspecified    KickReason = 0
+	KickReason_KickReasonDuplicateLogin KickReason = 1
+	KickReason_KickReasonServerShutdown KickReason = 2
+)
+
+// Enum value maps for KickReason.
+var (
+	KickReason_name = map[int32]string{
+		0: "KickReasonUnspecified",
+		1: "KickReasonDuplicateLogin",
+		2: "KickReasonServerShutdown",
+	}
+	KickReason_value = map[string]int32{
+		"KickReasonUnspecified":    0,
+		"KickReasonDuplicateLogin": 1,
+		"KickReasonServerShutdown": 2,
+	}
+)
+
+func (x KickReason) Enum() *KickReason {
+	p := new(KickReason)
+	*p = x
+	return p
+}
+
+func (x KickReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (KickReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_client_req_proto_enumTypes[1].Descriptor()
+}
+
+func (KickReason) Type() protoreflect.EnumType {
+	return &file_client_req_proto_enumTypes[1]
+}
+
+func (x KickReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use KickReason.Descriptor instead.
+func (KickReason) EnumDescriptor() ([]byte, []int) {
+	return file_client_req_proto_rawDescGZIP(), []int{1}
 }
 
 type BindReq struct {
@@ -147,6 +199,58 @@ func (*BindRsp) Descriptor() ([]byte, []int) {
 	return file_client_req_proto_rawDescGZIP(), []int{1}
 }
 
+type KickPush struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Reason        KickReason             `protobuf:"varint,1,opt,name=reason,proto3,enum=moba.client.KickReason" json:"reason,omitempty"`
+	Msg           string                 `protobuf:"bytes,2,opt,name=msg,proto3" json:"msg,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *KickPush) Reset() {
+	*x = KickPush{}
+	mi := &file_client_req_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *KickPush) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*KickPush) ProtoMessage() {}
+
+func (x *KickPush) ProtoReflect() protoreflect.Message {
+	mi := &file_client_req_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use KickPush.ProtoReflect.Descriptor instead.
+func (*KickPush) Descriptor() ([]byte, []int) {
+	return file_client_req_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *KickPush) GetReason() KickReason {
+	if x != nil {
+		return x.Reason
+	}
+	return KickReason_KickReasonUnspecified
+}
+
+func (x *KickPush) GetMsg() string {
+	if x != nil {
+		return x.Msg
+	}
+	return ""
+}
+
 var File_client_req_proto protoreflect.FileDescriptor
 
 const file_client_req_proto_rawDesc = "" +
@@ -154,10 +258,19 @@ const file_client_req_proto_rawDesc = "" +
 	"\x10client/req.proto\x12\vmoba.client\"!\n" +
 	"\aBindReq\x12\x16\n" +
 	"\x06ticket\x18\x01 \x01(\tR\x06ticket\"\t\n" +
-	"\aBindRsp*!\n" +
+	"\aBindRsp\"M\n" +
+	"\bKickPush\x12/\n" +
+	"\x06reason\x18\x01 \x01(\x0e2\x17.moba.client.KickReasonR\x06reason\x12\x10\n" +
+	"\x03msg\x18\x02 \x01(\tR\x03msg*+\n" +
 	"\bRouterId\x12\v\n" +
 	"\aUnknown\x10\x00\x12\b\n" +
-	"\x04Bind\x10\x01BDZ1github.com/2comjie/moba-server/pb/client;clientpb\xaa\x02\x0eMoba.Pb.Clientb\x06proto3"
+	"\x04Bind\x10\x01\x12\b\n" +
+	"\x04Kick\x10\x02*c\n" +
+	"\n" +
+	"KickReason\x12\x19\n" +
+	"\x15KickReasonUnspecified\x10\x00\x12\x1c\n" +
+	"\x18KickReasonDuplicateLogin\x10\x01\x12\x1c\n" +
+	"\x18KickReasonServerShutdown\x10\x02BDZ1github.com/2comjie/moba-server/pb/client;clientpb\xaa\x02\x0eMoba.Pb.Clientb\x06proto3"
 
 var (
 	file_client_req_proto_rawDescOnce sync.Once
@@ -171,19 +284,22 @@ func file_client_req_proto_rawDescGZIP() []byte {
 	return file_client_req_proto_rawDescData
 }
 
-var file_client_req_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_client_req_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_client_req_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
+var file_client_req_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_client_req_proto_goTypes = []any{
-	(RouterId)(0),   // 0: moba.client.RouterId
-	(*BindReq)(nil), // 1: moba.client.BindReq
-	(*BindRsp)(nil), // 2: moba.client.BindRsp
+	(RouterId)(0),    // 0: moba.client.RouterId
+	(KickReason)(0),  // 1: moba.client.KickReason
+	(*BindReq)(nil),  // 2: moba.client.BindReq
+	(*BindRsp)(nil),  // 3: moba.client.BindRsp
+	(*KickPush)(nil), // 4: moba.client.KickPush
 }
 var file_client_req_proto_depIdxs = []int32{
-	0, // [0:0] is the sub-list for method output_type
-	0, // [0:0] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	1, // 0: moba.client.KickPush.reason:type_name -> moba.client.KickReason
+	1, // [1:1] is the sub-list for method output_type
+	1, // [1:1] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_client_req_proto_init() }
@@ -196,8 +312,8 @@ func file_client_req_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_client_req_proto_rawDesc), len(file_client_req_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   2,
+			NumEnums:      2,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

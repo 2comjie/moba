@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/2comjie/moba-server/internal/env"
+	"github.com/2comjie/moba-server/internal/timex"
 	"github.com/2comjie/ntool/logx"
 	"github.com/redis/go-redis/v9"
 )
@@ -135,7 +136,7 @@ func (l *Limiter) cleanupStep(step int) int {
 	tables := slices.Clone(l.tables)
 	l.mu.Unlock()
 
-	nowNano := nowMonoNano()
+	nowNano := timex.MonoNano()
 	removed := 0
 	for _, t := range tables {
 		removed += t.cleanupStep(step, nowNano)
@@ -148,7 +149,7 @@ func (l *Limiter) Cleanup() int {
 	tables := slices.Clone(l.tables)
 	l.mu.Unlock()
 
-	nowNano := nowMonoNano()
+	nowNano := timex.MonoNano()
 	removed := 0
 	for _, t := range tables {
 		removed += t.cleanupAll(nowNano)
@@ -227,7 +228,7 @@ type compiledRule struct {
 }
 
 func (r *compiledRule) eval(ctx context.Context, sub Subject) (Decision, bool) {
-	nowNano := nowMonoNano()
+	nowNano := timex.MonoNano()
 	switch r.policy.By {
 	case ByRoute:
 		if r.policy.Scope == ScopeLocal {
