@@ -1,7 +1,7 @@
 using System;
 using Newtonsoft.Json;
 
-namespace Moba.Net
+namespace Moba.HotUpdate.Net
 {
     public sealed class ApiException : Exception
     {
