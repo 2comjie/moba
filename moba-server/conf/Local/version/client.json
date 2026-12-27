@@ -1,0 +1,48 @@
+{
+  "debug": {
+    "uid_white_list": [],
+    "device_id_white_list": []
+  },
+  "maintain": {
+    "enabled": false,
+    "msg": "服务器正在维护中，请稍后再试",
+    "platforms": {}
+  },
+  "review": {
+    "ios": {
+      "enabled": false,
+      "code_version": "",
+      "api_address": ""
+    },
+    "android": {
+      "enabled": false,
+      "code_version": "",
+      "api_address": ""
+    }
+  },
+  "code": {
+    "ios": {
+      "latest_version": "1.0.0",
+      "min_version": ""
+    },
+    "android": {
+      "latest_version": "1.0.0",
+      "min_version": ""
+    },
+    "windows": {
+      "latest_version": "1.0.0",
+      "min_version": ""
+    },
+    "macos": {
+      "latest_version": "1.0.0",
+      "min_version": ""
+    }
+  },
+  "resources": [
+    {
+      "min_code_version": "1.0.0",
+      "version": "1.0.0",
+      "manifest_urls": {}
+    }
+  ]
+}

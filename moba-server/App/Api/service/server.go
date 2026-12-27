@@ -8,6 +8,7 @@ import (
 
 	"github.com/2comjie/moba-server/App/Api/account"
 	"github.com/2comjie/moba-server/App/Api/module"
+	"github.com/2comjie/moba-server/App/Api/version"
 	"github.com/2comjie/moba-server/internal/config/external"
 	networkConf "github.com/2comjie/moba-server/internal/config/network"
 	"github.com/2comjie/moba-server/internal/consts"
@@ -30,6 +31,7 @@ type Server struct {
 	center     *registry.Center
 	ep         endpoint.Endpoint
 	accountSvr *account.Server
+	versionSvr *version.Server
 }
 
 func NewServer() *Server {
@@ -62,6 +64,7 @@ func (s *Server) initModules(engine *echo.Echo, signer *httpx.TokenSigner) {
 		Center:      s.center,
 	}
 	s.accountSvr = account.NewServer(args, signer)
+	s.versionSvr = version.NewServer(args)
 }
 
 func (s *Server) Start() {

@@ -7,6 +7,7 @@ import (
 	"github.com/2comjie/moba-server/App/Api/service"
 	"github.com/2comjie/moba-server/internal/boost"
 	networkConf "github.com/2comjie/moba-server/internal/config/network"
+	versionConf "github.com/2comjie/moba-server/internal/config/version"
 	"github.com/2comjie/ntool/logx"
 	"github.com/2comjie/ntool/util"
 )
@@ -14,6 +15,7 @@ import (
 func Run() {
 	confCenter := boost.Init()
 	networkConf.InitApi(confCenter)
+	versionConf.Init(confCenter)
 
 	server := service.NewServer()
 	server.Start()
