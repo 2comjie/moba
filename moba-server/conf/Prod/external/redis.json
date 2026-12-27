@@ -7,7 +7,7 @@
     "db": 0,
     "max_idle": 8,
     "max_active": 32,
-    "idle_timeout": 300
+    "idle_timeout": "5m"
   },
   "game": {
     "host": "redis-game",
@@ -17,6 +17,6 @@
     "db": 0,
     "max_idle": 8,
     "max_active": 32,
-    "idle_timeout": 300
+    "idle_timeout": "5m"
   }
 }

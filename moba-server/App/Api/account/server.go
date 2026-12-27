@@ -39,7 +39,10 @@ func NewServer(args module.CommonArgs, signer *httpx.TokenSigner) *Server {
 
 func (s *Server) initProviders() {
 	conf := networkConf.GetApiConf()
-	tokenTtl := time.Duration(conf.LoginTokenTtlSec) * time.Second
+	tokenTtl := conf.LoginTokenTtl.Duration()
+	if tokenTtl <= 0 {
+		logx.Fatal("login_token_ttl must be positive")
+	}
 	s.providers = map[int8]loginProvider{
 		LoginTypeGuest:     &guestProvider{store: s.store, ttl: tokenTtl},
 		LoginTypeHttpToken: &tokenProvider{store: s.store, ttl: tokenTtl},

@@ -39,7 +39,7 @@ type Server struct {
 func NewServer() *Server {
 	conf := networkConf.GetApiConf()
 	engine := httpx.NewEngine(conf)
-	signer := httpx.NewTokenSigner(conf.SigningKey, conf.AccessTokenTtlSec)
+	signer := httpx.NewTokenSigner(conf.SigningKey, conf.AccessTokenTtl.Duration())
 
 	s := &Server{
 		httpServer: &http.Server{Handler: engine},

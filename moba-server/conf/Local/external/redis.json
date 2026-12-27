@@ -7,7 +7,7 @@
     "db": 0,
     "max_idle": 4,
     "max_active": 16,
-    "idle_timeout": 300
+    "idle_timeout": "5m"
   },
   "game": {
     "host": "127.0.0.1",
@@ -17,6 +17,6 @@
     "db": 1,
     "max_idle": 4,
     "max_active": 16,
-    "idle_timeout": 300
+    "idle_timeout": "5m"
   }
 }
