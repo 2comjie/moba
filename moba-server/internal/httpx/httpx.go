@@ -9,7 +9,6 @@ import (
 	"math"
 	"net"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
@@ -21,6 +20,7 @@ import (
 	"github.com/2comjie/ntool/logx/logdef"
 	"github.com/labstack/echo/v5"
 	"github.com/labstack/echo/v5/middleware"
+	"github.com/spf13/cast"
 )
 
 const uidContextKey = "uid"
@@ -226,7 +226,7 @@ func RateLimitMiddleware(checker *ratelimit.Checker) echo.MiddlewareFunc {
 			}
 			if !dec.Allowed {
 				retrySec := max(int(math.Ceil(dec.RetryAfter.Seconds())), 1)
-				c.Response().Header().Set(echo.HeaderRetryAfter, strconv.Itoa(retrySec))
+				c.Response().Header().Set(echo.HeaderRetryAfter, cast.ToString(retrySec))
 				return errcode.ErrTooManyRequests
 			}
 			return next(c)
