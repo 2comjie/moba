@@ -2,7 +2,7 @@ using System;
 using System.Numerics;
 using System.Security.Cryptography;
 
-namespace Moba.Net.Crypto
+namespace Moba.HotUpdate.Net.Crypto
 {
     public static class Ed25519
     {
@@ -11,27 +11,14 @@ namespace Moba.Net.Crypto
         public const int SignatureSize = 64;
 
         private static readonly BigInteger P = (BigInteger.One << 255) - 19;
-        private static readonly BigInteger L = (BigInteger.One << 252) + BigInteger.Parse("27742317777372353535851937790883648493");
+
+        private static readonly BigInteger L = (BigInteger.One << 252) +
+                                               BigInteger.Parse("27742317777372353535851937790883648493");
+
         private static readonly BigInteger D = Mod(-121665 * ModInv(121666, P), P);
         private static readonly BigInteger TwoD = Mod(2 * D, P);
 
         private static readonly Point BasePoint = MakeBasePoint();
-
-        private readonly struct Point
-        {
-            public readonly BigInteger X;
-            public readonly BigInteger Y;
-            public readonly BigInteger Z;
-            public readonly BigInteger T;
-
-            public Point(BigInteger x, BigInteger y, BigInteger z, BigInteger t)
-            {
-                X = x;
-                Y = y;
-                Z = z;
-                T = t;
-            }
-        }
 
         private static Point MakeBasePoint()
         {
@@ -51,9 +38,7 @@ namespace Moba.Net.Crypto
         public static byte[] PublicKeyFromSeed(byte[] seed)
         {
             if (seed == null || seed.Length != SeedSize)
-            {
                 throw new ArgumentException("Ed25519 seed must be 32 bytes", nameof(seed));
-            }
 
             var h = Sha512(seed);
             var scalar = ClampScalar(h);
@@ -63,9 +48,7 @@ namespace Moba.Net.Crypto
         public static byte[] Sign(byte[] seed, byte[] message)
         {
             if (seed == null || seed.Length != SeedSize)
-            {
                 throw new ArgumentException("Ed25519 seed must be 32 bytes", nameof(seed));
-            }
             message ??= Array.Empty<byte>();
 
             var h = Sha512(seed);
@@ -138,13 +121,11 @@ namespace Moba.Net.Crypto
             var k = scalar;
             while (k > BigInteger.Zero)
             {
-                if (!k.IsEven)
-                {
-                    acc = Add(acc, cur);
-                }
+                if (!k.IsEven) acc = Add(acc, cur);
                 cur = Add(cur, cur);
                 k >>= 1;
             }
+
             return acc;
         }
 
@@ -154,10 +135,7 @@ namespace Moba.Net.Crypto
             var x = Mod(pt.X * zInv, P);
             var y = Mod(pt.Y * zInv, P);
             var encoded = ToLittleEndian32(y);
-            if (!x.IsEven)
-            {
-                encoded[31] |= 0x80;
-            }
+            if (!x.IsEven) encoded[31] |= 0x80;
             return encoded;
         }
 
@@ -186,6 +164,22 @@ namespace Moba.Net.Crypto
         private static BigInteger ModInv(BigInteger a, BigInteger m)
         {
             return BigInteger.ModPow(Mod(a, m), m - 2, m);
+        }
+
+        private readonly struct Point
+        {
+            public readonly BigInteger X;
+            public readonly BigInteger Y;
+            public readonly BigInteger Z;
+            public readonly BigInteger T;
+
+            public Point(BigInteger x, BigInteger y, BigInteger z, BigInteger t)
+            {
+                X = x;
+                Y = y;
+                Z = z;
+                T = t;
+            }
         }
     }
 }

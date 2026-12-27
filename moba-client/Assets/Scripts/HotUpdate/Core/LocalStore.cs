@@ -1,26 +1,16 @@
 using System;
 using System.IO;
-using Moba.Net.Crypto;
+using Moba.HotUpdate.Net.Crypto;
 using Newtonsoft.Json;
 using UnityEngine;
+
 namespace Moba.HotUpdate.Core
 {
     public sealed class LocalStore
     {
-        private sealed class StoredAccount
-        {
-            [JsonProperty("device_id")] public string DeviceId;
-            [JsonProperty("sign_seed")] public string SignSeedBase64;
-            [JsonProperty("guest_id")] public string GuestId;
-            [JsonProperty("login_token")] public string LoginToken;
-            [JsonProperty("login_token_expires_at_sec")] public long LoginTokenExpiresAtSec;
-            [JsonProperty("res_version")] public string ResVersion;
-        }
-
         private readonly string _filePath;
         private StoredAccount _data;
         private byte[] _signSeed;
-        private string _signPublicKeyBase64Url;
 
         public LocalStore(string profileName = "default")
         {
@@ -28,10 +18,11 @@ namespace Moba.HotUpdate.Core
             _filePath = Path.Combine(Application.persistentDataPath, $"moba_account_{profileName}.json");
             LoadOrCreate();
         }
-        
+
         public string DeviceId => _data.DeviceId;
         public byte[] SignSeed => _signSeed;
-        public string SignPublicKeyBase64Url => _signPublicKeyBase64Url;
+        public string SignPublicKeyBase64Url { get; private set; }
+
         public string GuestId => _data.GuestId ?? string.Empty;
         public string LoginToken => _data.LoginToken ?? string.Empty;
         public long LoginTokenExpiresAtSec => _data.LoginTokenExpiresAtSec;
@@ -39,11 +30,8 @@ namespace Moba.HotUpdate.Core
 
         public void SaveLogin(string guestId, string loginToken, long expiresAtSec)
         {
-            if (!string.IsNullOrEmpty(guestId))
-            {
-                _data.GuestId = guestId;
-            }
-            
+            if (!string.IsNullOrEmpty(guestId)) _data.GuestId = guestId;
+
             if (!string.IsNullOrEmpty(loginToken))
             {
                 _data.LoginToken = loginToken;
@@ -60,12 +48,11 @@ namespace Moba.HotUpdate.Core
             _data.LoginTokenExpiresAtSec = 0;
             Save();
         }
-        
+
         private void LoadOrCreate()
         {
             var dirty = false;
             if (File.Exists(_filePath))
-            {
                 try
                 {
                     _data = JsonConvert.DeserializeObject<StoredAccount>(File.ReadAllText(_filePath));
@@ -74,7 +61,6 @@ namespace Moba.HotUpdate.Core
                 {
                     Debug.LogWarning($"[LocalStore] 读取本地账号文件失败将重新初始化 err {ex.Message}");
                 }
-            }
 
             if (_data == null)
             {
@@ -98,44 +84,29 @@ namespace Moba.HotUpdate.Core
                 dirty = true;
             }
 
-            _signPublicKeyBase64Url = Ed25519.ToBase64Url(Ed25519.PublicKeyFromSeed(_signSeed));
+            SignPublicKeyBase64Url = Ed25519.ToBase64Url(Ed25519.PublicKeyFromSeed(_signSeed));
 
-            if (dirty)
-            {
-                Save();
-            }
+            if (dirty) Save();
         }
-        
+
         private void Save()
         {
             var dir = Path.GetDirectoryName(_filePath);
-            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
-            {
-                Directory.CreateDirectory(dir);
-            }
+            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir)) Directory.CreateDirectory(dir);
             var tmpPath = _filePath + ".tmp";
             File.WriteAllText(tmpPath, JsonConvert.SerializeObject(_data, Formatting.Indented));
-            if (File.Exists(_filePath))
-            {
-                File.Delete(_filePath);
-            }
+            if (File.Exists(_filePath)) File.Delete(_filePath);
             File.Move(tmpPath, _filePath);
         }
-        
+
         private static bool TryDecodeSeed(string base64, out byte[] seed)
         {
             seed = null;
-            if (string.IsNullOrEmpty(base64))
-            {
-                return false;
-            }
+            if (string.IsNullOrEmpty(base64)) return false;
             try
             {
                 var raw = Convert.FromBase64String(base64);
-                if (raw.Length != Ed25519.SeedSize)
-                {
-                    return false;
-                }
+                if (raw.Length != Ed25519.SeedSize) return false;
                 seed = raw;
                 return true;
             }
@@ -143,6 +114,19 @@ namespace Moba.HotUpdate.Core
             {
                 return false;
             }
+        }
+
+        private sealed class StoredAccount
+        {
+            [JsonProperty("device_id")] public string DeviceId;
+            [JsonProperty("guest_id")] public string GuestId;
+            [JsonProperty("login_token")] public string LoginToken;
+
+            [JsonProperty("login_token_expires_at_sec")]
+            public long LoginTokenExpiresAtSec;
+
+            [JsonProperty("res_version")] public string ResVersion;
+            [JsonProperty("sign_seed")] public string SignSeedBase64;
         }
     }
 }
