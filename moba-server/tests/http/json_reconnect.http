@@ -1,0 +1,29 @@
+// 选择 local / prod 后直接运行任一请求 自动登录并签名
+// 需要 Node.js 20+ 游客账号和签名私钥保存在当前 IDE 会话中 Token 失效时自动重新登录
+
+### 获取重连信息（正常请求 自动带 PoP 签名）
+< ./http_auth.js
+
+POST {{baseUrl}}/client/reconnect/info
+Content-Type: application/json
+Authorization: {{auth_authorization}}
+X-Platform: {{auth_platform}}
+X-Device-Id: {{auth_device_id}}
+X-App-Version: {{auth_app_version}}
+X-Res-Version: {{auth_res_version}}
+X-Device-Os: {{auth_device_os}}
+X-Timestamp: {{auth_ts}}
+X-Sign: {{auth_sign}}
+
+{}
+
+### 获取重连信息（缺少鉴权头 预期返回 code 1002）
+POST {{baseUrl}}/client/reconnect/info
+Content-Type: application/json
+X-Platform: {{platform}}
+X-Device-Id: {{deviceId}}
+X-App-Version: {{appVersion}}
+X-Res-Version: {{resVersion}}
+X-Device-Os: {{deviceOs}}
+
+{}

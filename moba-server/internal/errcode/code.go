@@ -16,6 +16,7 @@ var (
 	ErrTooManyRequests = errorx.New(1006, "请求过于频繁")
 	ErrInternal        = errorx.New(1007, "服务器内部错误")
 	ErrUnavailable     = errorx.New(1008, "服务暂不可用")
+	ErrMaintenance     = errorx.New(1009, "服务器维护中")
 
 	// 2xxx Gate 网关会话错误
 	ErrInvalidTicket  = errorx.New(2001, "网关票据无效或已过期")

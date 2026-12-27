@@ -8,6 +8,7 @@ import (
 
 	"github.com/2comjie/moba-server/App/Api/account"
 	"github.com/2comjie/moba-server/App/Api/module"
+	"github.com/2comjie/moba-server/App/Api/reconnect"
 	"github.com/2comjie/moba-server/App/Api/version"
 	"github.com/2comjie/moba-server/internal/config/external"
 	networkConf "github.com/2comjie/moba-server/internal/config/network"
@@ -30,8 +31,9 @@ type Server struct {
 	limiter    *ratelimit.Limiter
 	center     *registry.Center
 	ep         endpoint.Endpoint
-	accountSvr *account.Server
-	versionSvr *version.Server
+	accountSvr   *account.Server
+	versionSvr   *version.Server
+	reconnectSvr *reconnect.Server
 }
 
 func NewServer() *Server {
@@ -65,6 +67,7 @@ func (s *Server) initModules(engine *echo.Echo, signer *httpx.TokenSigner) {
 	}
 	s.accountSvr = account.NewServer(args, signer)
 	s.versionSvr = version.NewServer(args)
+	s.reconnectSvr = reconnect.NewServer(args)
 }
 
 func (s *Server) Start() {
