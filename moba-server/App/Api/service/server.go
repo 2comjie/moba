@@ -18,6 +18,7 @@ import (
 	"github.com/2comjie/moba-server/internal/httpx"
 	"github.com/2comjie/moba-server/internal/ratelimit"
 	"github.com/2comjie/moba-server/internal/registry"
+	"github.com/2comjie/moba-server/internal/rpc_ins"
 	"github.com/2comjie/ntool/logx"
 	"github.com/labstack/echo/v5"
 	"github.com/robfig/cron/v3"
@@ -52,6 +53,8 @@ func NewServer() *Server {
 			Index:   env.ServerIndex,
 		},
 	}
+	rpc_ins.Init(s.center)
+	rpc_ins.InitGate()
 	s.initModules(engine, signer)
 	return s
 }
@@ -118,9 +121,9 @@ func (s *Server) Shutdown(ctx context.Context) error {
 
 	select {
 	case <-cronDone.Done():
-		return errors.Join(unregisterErr, httpErr)
+		return errors.Join(unregisterErr, httpErr, rpc_ins.Close())
 	case <-ctx.Done():
-		return errors.Join(unregisterErr, httpErr, ctx.Err())
+		return errors.Join(unregisterErr, httpErr, rpc_ins.Close(), ctx.Err())
 	}
 }
 
