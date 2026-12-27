@@ -1,0 +1,12 @@
+version: "2"
+sql:
+  - engine: "mysql"
+    schema: "sql"
+    queries: "moba-server/App/Api/account/query.sql"
+    gen:
+      go:
+        package: "dao"
+        out: "moba-server/App/Api/account/dao"
+        emit_empty_slices: true
+        # 清空默认缩写词列表 让 id/open_id/device_id 生成为 Id/OpenId/DeviceId
+        initialisms: []

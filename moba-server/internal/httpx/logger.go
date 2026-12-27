@@ -13,12 +13,16 @@ import (
 	"github.com/spf13/cast"
 )
 
-const HeaderServerTime = "X-Server-Time"
+const (
+	HeaderServerTime = "X-Server-Time"
+	HeaderTraceId    = "X-Trace-Id"
+)
 
 type loggerCtxKey struct{}
 
 type logHolder struct {
-	logger logdef.ILogger
+	traceId string
+	logger  logdef.ILogger
 }
 
 func Log(ctx context.Context) logdef.ILogger {
@@ -28,9 +32,22 @@ func Log(ctx context.Context) logdef.ILogger {
 	return logx.WithFields(nil)
 }
 
-func bindUidToLogger(ctx context.Context, uid uint64) {
+func TraceId(ctx context.Context) string {
+	if h, ok := ctx.Value(loggerCtxKey{}).(*logHolder); ok && h != nil {
+		return h.traceId
+	}
+	return ""
+}
+
+func BindUid(ctx context.Context, uid uint64) {
 	if h, ok := ctx.Value(loggerCtxKey{}).(*logHolder); ok && h != nil {
 		h.logger = h.logger.WithField("uid", uid)
+	}
+}
+
+func WithLogFields(ctx context.Context, fields logdef.Fields) {
+	if h, ok := ctx.Value(loggerCtxKey{}).(*logHolder); ok && h != nil && len(fields) > 0 {
+		h.logger = h.logger.WithFields(fields)
 	}
 }
 
@@ -39,18 +56,22 @@ func LoggerMiddleware() echo.MiddlewareFunc {
 		return func(c *echo.Context) error {
 			start := time.Now()
 			req := c.Request()
-			requestId := rand.Text()
+			traceId := req.Header.Get(HeaderTraceId)
+			if traceId == "" || len(traceId) > 64 {
+				traceId = rand.Text()
+			}
 
 			resHeader := c.Response().Header()
-			resHeader.Set(echo.HeaderXRequestID, requestId)
+			resHeader.Set(HeaderTraceId, traceId)
 			resHeader.Set(HeaderServerTime, cast.ToString(start.Unix()))
 
 			holder := &logHolder{
+				traceId: traceId,
 				logger: logx.WithFields(logdef.Fields{
-					"request_id": requestId,
-					"method":     req.Method,
-					"path":       req.URL.Path,
-					"ip":         c.RealIP(),
+					"trace_id": traceId,
+					"method":   req.Method,
+					"path":     req.URL.Path,
+					"ip":       c.RealIP(),
 				}),
 			}
 			c.SetRequest(req.WithContext(context.WithValue(req.Context(), loggerCtxKey{}, holder)))

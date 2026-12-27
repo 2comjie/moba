@@ -91,8 +91,9 @@ func NewEngine(conf networkConf.Api) *echo.Echo {
 				"X-Device-Os",
 				"X-Timestamp",
 				"X-Sign",
+				HeaderTraceId,
 			},
-			ExposeHeaders: []string{HeaderServerTime, echo.HeaderXRequestID},
+			ExposeHeaders: []string{HeaderServerTime, HeaderTraceId},
 		}))
 	}
 
@@ -133,8 +134,8 @@ func ClientMiddleware(checks ...func(*Header) errorx.IErr) echo.MiddlewareFunc {
 
 			req := c.Request()
 			ctx := context.WithValue(req.Context(), headerCtxKey{}, hdr)
-			if h, ok := ctx.Value(loggerCtxKey{}).(*logHolder); ok && h != nil && hdr.DeviceId != "" {
-				h.logger = h.logger.WithFields(logdef.Fields{
+			if hdr.DeviceId != "" {
+				WithLogFields(ctx, logdef.Fields{
 					"device_id": hdr.DeviceId,
 					"platform":  hdr.Platform,
 					"app_ver":   hdr.AppVersion,
@@ -191,7 +192,7 @@ func PopAuthMiddleware(signer *TokenSigner) echo.MiddlewareFunc {
 			}
 
 			c.Set(uidContextKey, uid)
-			bindUidToLogger(req.Context(), uid)
+			BindUid(req.Context(), uid)
 			return next(c)
 		}
 	}
@@ -234,7 +235,7 @@ func RateLimitMiddleware(checker *ratelimit.Checker) echo.MiddlewareFunc {
 	}
 }
 
-func Post[Req any, Rsp any](g *echo.Group, path string, fn func(context.Context, *Req) (*Rsp, errorx.IErr)) {
+func Post[Req any, Rsp any](g *echo.Group, path string, fn func(context.Context, *Req) (*Rsp, errorx.IErr), mws ...echo.MiddlewareFunc) {
 	g.POST(path, func(c *echo.Context) error {
 		req := new(Req)
 		if err := c.Bind(req); err != nil {
@@ -245,10 +246,10 @@ func Post[Req any, Rsp any](g *echo.Group, path string, fn func(context.Context,
 			return bizErr
 		}
 		return c.JSON(http.StatusOK, Reply{Code: errcode.CodeOk, Data: rsp})
-	})
+	}, mws...)
 }
 
-func AuthedPost[Req any, Rsp any](g *echo.Group, path string, fn func(context.Context, uint64, *Req) (*Rsp, errorx.IErr)) {
+func AuthedPost[Req any, Rsp any](g *echo.Group, path string, fn func(context.Context, uint64, *Req) (*Rsp, errorx.IErr), mws ...echo.MiddlewareFunc) {
 	g.POST(path, func(c *echo.Context) error {
 		uid, err := echo.ContextGet[uint64](c, uidContextKey)
 		if err != nil || uid == 0 {
@@ -263,5 +264,5 @@ func AuthedPost[Req any, Rsp any](g *echo.Group, path string, fn func(context.Co
 			return bizErr
 		}
 		return c.JSON(http.StatusOK, Reply{Code: errcode.CodeOk, Data: rsp})
-	})
+	}, mws...)
 }

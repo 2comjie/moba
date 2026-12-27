@@ -44,3 +44,7 @@ func MustValidate() {
 		logx.Fatalf("env: ServerName or ServerIndex is invalid (name=%q index=%d)", ServerName, ServerIndex)
 	}
 }
+
+func IsOnline() bool {
+	return Env == Prod
+}

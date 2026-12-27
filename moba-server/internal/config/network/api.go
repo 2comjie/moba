@@ -9,7 +9,9 @@ type Api struct {
 	AllowedOrigins    []string `json:"allowed_origins"`
 	TrustedProxies    []string `json:"trusted_proxies"`
 	MaxBodyBytes      int64    `json:"max_body_bytes"`
+	SigningKey        string   `json:"signing_key"`
 	AccessTokenTtlSec int64    `json:"access_token_ttl_sec"`
+	LoginTokenTtlSec  int64    `json:"login_token_ttl_sec"`
 }
 
 var apiConf nconf.WatchedValue[Api]
