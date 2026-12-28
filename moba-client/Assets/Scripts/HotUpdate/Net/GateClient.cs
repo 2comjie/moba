@@ -9,6 +9,7 @@ using Google.Protobuf;
 using Moba.Pb.Client;
 using Moba.Pb.Packet;
 using UnityEngine;
+using Ping = Moba.Pb.Packet.Ping;
 
 namespace Moba.HotUpdate.Net
 {
@@ -19,33 +20,39 @@ namespace Moba.HotUpdate.Net
         private const int FrameHeadBytes = LenFieldBytes + TypeFieldBytes;
         private const int MaxPacketBytes = 2 * 1024 * 1024;
         private const int RequestTimeoutMs = 8000;
+        private readonly ConcurrentDictionary<uint, long> _pendingPings = new();
+        private readonly ConcurrentDictionary<uint, UniTaskCompletionSource<Rsp>> _pendingReqs = new();
 
         private readonly int _pingIntervalSec;
         private readonly SemaphoreSlim _writeLock = new(1, 1);
-        private readonly ConcurrentDictionary<uint, UniTaskCompletionSource<Rsp>> _pendingReqs = new();
-        private readonly ConcurrentDictionary<uint, long> _pendingPings = new();
-
-        private TcpClient _tcp;
-        private NetworkStream _stream;
-        private CancellationTokenSource _connCts;
-        private int _seqCounter;
         private int _closeFlag;
+        private CancellationTokenSource _connCts;
         private bool _kicked;
         private bool _manualClose;
+        private int _seqCounter;
+        private NetworkStream _stream;
 
-        public bool IsConnected => _tcp is { Connected: true } && _connCts is { IsCancellationRequested: false };
-        public long LastRttMs { get; private set; }
-        public string ConnectedEndpoint { get; private set; } = string.Empty;
-
-        public event Action<KickReason, string> OnKicked;
-        public event Action<Push> OnPush;
-        public event Action<long> OnPong;
-        public event Action<string> OnDisconnected;
+        private TcpClient _tcp;
 
         public GateClient(int pingIntervalSec = 10)
         {
             _pingIntervalSec = Math.Max(pingIntervalSec, 3);
         }
+
+        public bool IsConnected => _tcp is { Connected: true } && _connCts is { IsCancellationRequested: false };
+        public long LastRttMs { get; private set; }
+        public string ConnectedEndpoint { get; private set; } = string.Empty;
+
+        public void Dispose()
+        {
+            Disconnect();
+            _writeLock.Dispose();
+        }
+
+        public event Action<KickReason, string> OnKicked;
+        public event Action<Push> OnPush;
+        public event Action<long> OnPong;
+        public event Action<string> OnDisconnected;
 
         public async UniTask ConnectAndBindAsync(string host, int port, string ticket, CancellationToken ct = default)
         {
@@ -83,10 +90,7 @@ namespace Moba.HotUpdate.Net
             try
             {
                 var rsp = await SendRequestAsync(RouterId.Bind, new BindReq { Ticket = ticket }, linkedCts.Token);
-                if (rsp.Code != 0)
-                {
-                    throw new ApiException(rsp.Code, rsp.Msg);
-                }
+                if (rsp.Code != 0) throw new ApiException(rsp.Code, rsp.Msg);
             }
             catch
             {
@@ -118,9 +122,7 @@ namespace Moba.HotUpdate.Net
                 using var reg = linked.Token.Register(() =>
                 {
                     if (_pendingReqs.TryRemove(seq, out var pending))
-                    {
                         pending.TrySetException(new TimeoutException($"Gate 请求超时 router {routerId} seq {seq}"));
-                    }
                 });
                 return await tcs.Task;
             }
@@ -137,24 +139,19 @@ namespace Moba.HotUpdate.Net
             CloseInternal("manual_disconnect");
         }
 
-        public void Dispose()
-        {
-            Disconnect();
-            _writeLock.Dispose();
-        }
-
         private async UniTaskVoid HeartbeatLoopAsync(CancellationToken ct)
         {
             try
             {
                 while (!ct.IsCancellationRequested)
                 {
-                    await UniTask.Delay(TimeSpan.FromSeconds(_pingIntervalSec), DelayType.Realtime, cancellationToken: ct);
+                    await UniTask.Delay(TimeSpan.FromSeconds(_pingIntervalSec), DelayType.Realtime,
+                        cancellationToken: ct);
                     var seq = NextSeq();
                     var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
                     _pendingPings[seq] = nowMs;
 
-                    await WriteFrameAsync(PkType.Ping, new Moba.Pb.Packet.Ping { Seq = seq, ClientTimeUnix = nowMs }, ct);
+                    await WriteFrameAsync(PkType.Ping, new Ping { Seq = seq, ClientTimeUnix = nowMs }, ct);
                 }
             }
             catch (OperationCanceledException)
@@ -175,12 +172,10 @@ namespace Moba.HotUpdate.Net
             {
                 while (!ct.IsCancellationRequested)
                 {
-                    if (!await ReadExactAsync(stream, lenBuf, 0, LenFieldBytes, ct))
-                    {
-                        break;
-                    }
+                    if (!await ReadExactAsync(stream, lenBuf, 0, LenFieldBytes, ct)) break;
 
-                    var payloadLen = ((uint)lenBuf[0] << 24) | ((uint)lenBuf[1] << 16) | ((uint)lenBuf[2] << 8) | lenBuf[3];
+                    var payloadLen = ((uint)lenBuf[0] << 24) | ((uint)lenBuf[1] << 16) | ((uint)lenBuf[2] << 8) |
+                                     lenBuf[3];
                     if (payloadLen < TypeFieldBytes || payloadLen > MaxPacketBytes)
                     {
                         disconnectReason = $"invalid_packet_len {payloadLen}";
@@ -190,11 +185,9 @@ namespace Moba.HotUpdate.Net
                     var payload = ArrayPool<byte>.Shared.Rent((int)payloadLen);
                     try
                     {
-                        if (!await ReadExactAsync(stream, payload, 0, (int)payloadLen, ct))
-                        {
-                            break;
-                        }
-                        await DispatchFrameAsync((PkType)payload[0], payload, TypeFieldBytes, (int)payloadLen - TypeFieldBytes);
+                        if (!await ReadExactAsync(stream, payload, 0, (int)payloadLen, ct)) break;
+                        await DispatchFrameAsync((PkType)payload[0], payload, TypeFieldBytes,
+                            (int)payloadLen - TypeFieldBytes);
                     }
                     finally
                     {
@@ -222,9 +215,7 @@ namespace Moba.HotUpdate.Net
                 {
                     var rsp = ParseMessage(Rsp.Parser, buf, offset, count);
                     if (rsp.Header != null && _pendingReqs.TryRemove(rsp.Header.Seq, out var tcs))
-                    {
                         tcs.TrySetResult(rsp);
-                    }
                     break;
                 }
                 case PkType.Pong:
@@ -236,6 +227,7 @@ namespace Moba.HotUpdate.Net
                         await UniTask.SwitchToMainThread();
                         OnPong?.Invoke(LastRttMs);
                     }
+
                     break;
                 }
                 case PkType.Push:
@@ -265,17 +257,12 @@ namespace Moba.HotUpdate.Net
         private async UniTask WriteFrameAsync(PkType pkType, IMessage msg, CancellationToken ct)
         {
             var stream = _stream;
-            if (stream == null)
-            {
-                throw new IOException("Gate 未连接");
-            }
+            if (stream == null) throw new IOException("Gate 未连接");
 
             var bodyLen = msg.CalculateSize();
             var payloadLen = TypeFieldBytes + bodyLen;
             if (payloadLen > MaxPacketBytes)
-            {
                 throw new InvalidOperationException($"packet size {payloadLen} exceeds limit");
-            }
 
             var totalLen = FrameHeadBytes + bodyLen;
             var frame = ArrayPool<byte>.Shared.Rent(totalLen);
@@ -287,10 +274,7 @@ namespace Moba.HotUpdate.Net
                 frame[3] = (byte)payloadLen;
                 frame[4] = (byte)pkType;
 
-                if (bodyLen > 0)
-                {
-                    msg.WriteTo(new Span<byte>(frame, FrameHeadBytes, bodyLen));
-                }
+                if (bodyLen > 0) msg.WriteTo(new Span<byte>(frame, FrameHeadBytes, bodyLen));
 
                 await _writeLock.WaitAsync(ct);
                 try
@@ -310,14 +294,31 @@ namespace Moba.HotUpdate.Net
 
         private void CloseInternal(string reason)
         {
-            if (Interlocked.Exchange(ref _closeFlag, 1) != 0)
+            if (Interlocked.Exchange(ref _closeFlag, 1) != 0) return;
+
+            try
             {
-                return;
+                _connCts?.Cancel();
+            }
+            catch
+            {
             }
 
-            try { _connCts?.Cancel(); } catch { }
-            try { _stream?.Close(); } catch { }
-            try { _tcp?.Close(); } catch { }
+            try
+            {
+                _stream?.Close();
+            }
+            catch
+            {
+            }
+
+            try
+            {
+                _tcp?.Close();
+            }
+            catch
+            {
+            }
 
             _connCts?.Dispose();
             _connCts = null;
@@ -327,17 +328,10 @@ namespace Moba.HotUpdate.Net
 
             var closedEx = new IOException($"Gate 连接已关闭 reason {reason}");
             foreach (var kv in _pendingReqs)
-            {
                 if (_pendingReqs.TryRemove(kv.Key, out var tcs))
-                {
                     tcs.TrySetException(closedEx);
-                }
-            }
 
-            if (!_manualClose && !_kicked)
-            {
-                NotifyDisconnectedAsync(reason).Forget();
-            }
+            if (!_manualClose && !_kicked) NotifyDisconnectedAsync(reason).Forget();
         }
 
         private async UniTaskVoid NotifyDisconnectedAsync(string reason)
@@ -352,24 +346,24 @@ namespace Moba.HotUpdate.Net
             return (uint)Interlocked.Increment(ref _seqCounter);
         }
 
-        private static T ParseMessage<T>(MessageParser<T> parser, byte[] buf, int offset, int count) where T : IMessage<T>
+        private static T ParseMessage<T>(MessageParser<T> parser, byte[] buf, int offset, int count)
+            where T : IMessage<T>
         {
             using var input = new CodedInputStream(buf, offset, count);
             return parser.ParseFrom(input);
         }
 
-        private static async UniTask<bool> ReadExactAsync(NetworkStream stream, byte[] buf, int offset, int count, CancellationToken ct)
+        private static async UniTask<bool> ReadExactAsync(NetworkStream stream, byte[] buf, int offset, int count,
+            CancellationToken ct)
         {
             var readTotal = 0;
             while (readTotal < count)
             {
                 var n = await stream.ReadAsync(buf, offset + readTotal, count - readTotal, ct);
-                if (n <= 0)
-                {
-                    return false;
-                }
+                if (n <= 0) return false;
                 readTotal += n;
             }
+
             return true;
         }
     }
