@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"math/rand/v2"
 	"net"
-	"strconv"
 	"sync"
 
 	"github.com/2comjie/moba-server/internal/endpoint"
 	"github.com/2comjie/moba-server/internal/registry"
 	"github.com/2comjie/ntool/logx"
+	"github.com/spf13/cast"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -77,7 +77,7 @@ func (d *Dialer) List(service string) []endpoint.Endpoint {
 
 func (d *Dialer) conn(ep endpoint.Endpoint) (*grpc.ClientConn, error) {
 	nodeKey := fmt.Sprintf("%s:%d", ep.Service, ep.Index)
-	addr := net.JoinHostPort(ep.RpcHost, strconv.Itoa(ep.RpcPort))
+	addr := net.JoinHostPort(ep.RpcHost, cast.ToString(ep.RpcPort))
 
 	var staleConn *grpc.ClientConn
 	defer func() {

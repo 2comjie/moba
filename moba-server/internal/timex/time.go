@@ -3,9 +3,10 @@ package timex
 import (
 	"fmt"
 	"math"
-	"strconv"
 	"strings"
 	"time"
+
+	"github.com/spf13/cast"
 )
 
 // 基准时间提前 1 秒确保启动瞬间的单调纳秒恒大于 0 避免与零值状态混淆
@@ -74,8 +75,8 @@ func parseDuration(raw string) (time.Duration, error) {
 	}
 
 	daysPart, rest, _ := strings.Cut(body, "d")
-	days, err := strconv.ParseInt(daysPart, 10, 64)
-	if err != nil || days < 0 || days > math.MaxInt64/int64(24*time.Hour) {
+	days, err := cast.ToInt64E(daysPart)
+	if err != nil || strings.ContainsRune(daysPart, '.') || days < 0 || days > math.MaxInt64/int64(24*time.Hour) {
 		return 0, fmt.Errorf("invalid duration %q", raw)
 	}
 

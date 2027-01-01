@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"slices"
-	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -13,6 +12,7 @@ import (
 	"github.com/2comjie/moba-server/internal/timex"
 	"github.com/2comjie/ntool/logx"
 	"github.com/redis/go-redis/v9"
+	"github.com/spf13/cast"
 )
 
 type Limiter struct {
@@ -302,7 +302,7 @@ func (r *compiledRule) allowUidRedis(ctx context.Context, nowNano int64, uid uin
 		dec.Degraded = true
 		return dec
 	}
-	dec, err := r.redisEval.eval(ctx, r.redisBase+strconv.FormatUint(uid, 10), r.policy.Limit, r.policy.Window)
+	dec, err := r.redisEval.eval(ctx, r.redisBase+cast.ToString(uid), r.policy.Limit, r.policy.Window)
 	if err != nil {
 		dec = r.uidTable.allow(uid, nowNano, r.policy.Limit, r.policy.Window)
 		dec.Degraded = true
