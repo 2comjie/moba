@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"strconv"
 	"sync"
 	"time"
 
@@ -14,6 +13,7 @@ import (
 	"github.com/2comjie/ntool/logx"
 	"github.com/hashicorp/golang-lru/v2/simplelru"
 	"github.com/redis/go-redis/v9"
+	"github.com/spf13/cast"
 )
 
 type cachedRoute struct {
@@ -145,7 +145,7 @@ func (l *Locator) lookup(ctx context.Context, uid uint64, staleToken string) (Ro
 }
 
 func (l *Locator) loadFromRedis(ctx context.Context, uid uint64) (Route, bool, error) {
-	raw, err := l.rc.HGet(ctx, l.keys[uid%routeBuckets], strconv.FormatUint(uid, 10)).Bytes()
+	raw, err := l.rc.HGet(ctx, l.keys[uid%routeBuckets], cast.ToString(uid)).Bytes()
 	if errors.Is(err, redis.Nil) {
 		return Route{}, false, nil
 	}

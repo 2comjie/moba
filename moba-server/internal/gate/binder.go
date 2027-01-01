@@ -6,13 +6,13 @@ import (
 	"encoding/json"
 	"errors"
 	"slices"
-	"strconv"
 	"time"
 
 	"github.com/2comjie/moba-server/internal/env"
 	"github.com/2comjie/moba-server/internal/eventbus"
 	"github.com/2comjie/ntool/logx"
 	"github.com/redis/go-redis/v9"
+	"github.com/spf13/cast"
 )
 
 //go:embed bind.lua
@@ -70,7 +70,7 @@ func NewBinder(rc redis.UniversalClient) *Binder {
 func buildRouteKeys(prefix string) [routeBuckets]string {
 	var keys [routeBuckets]string
 	for bucket := range keys {
-		keys[bucket] = "{" + prefix + ":gate:route:" + strconv.Itoa(bucket) + "}:bindings"
+		keys[bucket] = "{" + prefix + ":gate:route:" + cast.ToString(bucket) + "}:bindings"
 	}
 	return keys
 }
@@ -87,7 +87,7 @@ func (b *Binder) Bind(ctx context.Context, uid uint64, route Route) error {
 		ctx,
 		bindScript,
 		[]string{b.keys[uid%routeBuckets]},
-		strconv.FormatUint(uid, 10),
+		cast.ToString(uid),
 		raw,
 		routeLeaseSec,
 		b.changesChannel,
@@ -103,7 +103,7 @@ func (b *Binder) Unbind(ctx context.Context, uid uint64, route Route) error {
 		ctx,
 		unbindScript,
 		[]string{b.keys[uid%routeBuckets]},
-		strconv.FormatUint(uid, 10),
+		cast.ToString(uid),
 		raw,
 	).Err()
 }
@@ -130,7 +130,7 @@ func (b *Binder) Renew(ctx context.Context, bindings []Binding) (map[uint64]stru
 				if err != nil {
 					return nil, err
 				}
-				args = append(args, strconv.FormatUint(item.Uid, 10), raw)
+				args = append(args, cast.ToString(item.Uid), raw)
 			}
 			cmds = append(cmds, pipeline.Eval(ctx, renewScript, []string{b.keys[bucket]}, args...))
 		}
@@ -147,7 +147,7 @@ func (b *Binder) Renew(ctx context.Context, bindings []Binding) (map[uint64]stru
 			return nil, err
 		}
 		for _, rawUid := range uids {
-			uid, err := strconv.ParseUint(rawUid, 10, 64)
+			uid, err := cast.ToUint64E(rawUid)
 			if err == nil && uid > 0 {
 				lost[uid] = struct{}{}
 			}
